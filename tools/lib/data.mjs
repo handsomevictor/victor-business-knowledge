@@ -54,7 +54,7 @@ export function loadDb({ dataDir = path.join(ROOT, "data"), contentDir = path.jo
     entities: readDir(path.join(dataDir, "entities"), errors),
     sectors: readDir(path.join(dataDir, "sectors"), errors),
     sources: readDir(path.join(dataDir, "sources"), errors),
-    metrics: yaml("metrics.yaml"), countries: yaml("countries.yaml"),
+    metrics: yaml("metrics.yaml"), countries: yaml("countries.yaml"), places: yaml("places.yaml"),
     reviews: fs.existsSync(path.join(dataDir, "reviews.json")) ? JSON.parse(fs.readFileSync(path.join(dataDir, "reviews.json"), "utf8")) : {},
     content: new Map(), loadErrors: errors,
   };

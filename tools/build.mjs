@@ -7,6 +7,7 @@ import path from "node:path";
 import MarkdownIt from "markdown-it";
 import { ROOT, ENTITY_TYPES, TIERS, SOURCE_TYPES, RELATIONS, TEXT_FIELDS, TOKEN, loadDb, isReviewed, formatValue, rawValue } from "./lib/data.mjs";
 import { validate } from "./lib/validate.mjs";
+import * as charts from "./lib/charts.mjs";
 
 const RELEASE = process.argv.includes("--release");
 const OUT = path.resolve(ROOT, process.env.SITE_DIR || "site");
@@ -42,10 +43,13 @@ class Page {
     if (i < 0) { this.items.push({ x, label, shown }); i = this.items.length - 1; if (x.verified_on) this.dates.push(x.verified_on); }
     return i + 1;
   }
+  factLabel(f) { const own = factOwner.get(f); return `${own && own !== this.self ? `${ownerName(own)}：` : ""}${db.metrics[f.metric].name_zh}${f.segment ? `（${f.segment.name}）` : ""}，${f.period}`; }
+  relLabel(from, to, r) { return `${db.entities.get(from).name_en} ${RELATIONS[r.type === "brand_of" ? "owns" : r.type].out} ${db.entities.get(to).name_en}`; }
+  raw(f) { return f.unit === "text" ? null : rawValue(f.value, f.unit); }
   tag(x) { return x.tier === "official" ? "" : `<span class="tier ${x.tier}">${TIERS[x.tier]}</span>`; }
   value(f, { period = false } = {}) {
-    const own = factOwner.get(f), name = (own && own !== this.self ? `${ownerName(own)}：` : "") + db.metrics[f.metric].name_zh + (f.segment ? `（${f.segment.name}）` : ""), shown = f.tier === "undisclosed" ? "未公开" : f.unit === "text" ? "陈述" : formatValue(f.value, f.unit);
-    const n = this.cite(f, `${name}，${f.period}`, f.unit === "text" ? null : rawValue(f.value, f.unit));
+    const shown = f.tier === "undisclosed" ? "未公开" : f.unit === "text" ? "陈述" : formatValue(f.value, f.unit);
+    const n = this.cite(f, this.factLabel(f), this.raw(f));
     return `<a class="fact ${f.tier}" href="#c${n}" data-cite="c${n}">${esc(shown)}</a>${period ? `<span class="period">${esc(f.period)}</span>` : ""}${this.tag(f)}`;
   }
   /* 文字后面的来源标记 */
@@ -67,14 +71,14 @@ class Page {
   /* 页尾：这一页的全部来源。没有 JavaScript 时，点击数字会跳到这里 */
   sources() {
     if (!this.items.length) return "";
-    return `<section id="sources"><h2>来源</h2><p class="how">这里列出这一页的全部事实。点击页面里的数字或“来源”，可以直接看到对应的一条。</p><ol class="cites">${this.items.map(({ x, label, shown }, i) => `<li id="c${i + 1}"><b>${esc(label)}</b>${shown ? `<span class="raw">${esc(shown)}</span>` : ""}<dl>
+    return `<section id="sources"><h2>来源</h2><p class="how">这里列出这一页的全部事实。点击页面里的数字或“来源”，可以直接看到对应的一条。</p><details class="more"><summary>这一页的全部来源（${this.items.length} 条）</summary><ol class="cites">${this.items.map(({ x, label, shown }, i) => `<li id="c${i + 1}"><b>${esc(label)}</b>${shown ? `<span class="raw">${esc(shown)}</span>` : ""}<dl>
 <dt>可信度</dt><dd><span class="tier ${x.tier}">${TIERS[x.tier]}</span>${x.author ? `估计的作者：${esc(x.author)}` : ""}</dd>
 ${x.source_ids?.length ? `<dt>来源</dt><dd>${this.srcs(x.source_ids)}</dd>` : ""}
 ${x.period ? `<dt>数据的时间</dt><dd>${esc(x.period)}</dd>` : ""}
 <dt>验证的日期</dt><dd>${esc(x.verified_on)}</dd>
 ${x.note ? `<dt>说明</dt><dd>${esc(x.note)}</dd>` : ""}
 ${x.counter ? `<dt>反对的说法</dt><dd><b>${esc(x.counter.party)}</b>：${esc(x.counter.claim)}<br>${this.srcs(x.counter.source_ids)}</dd>` : ""}
-</dl></li>`).join("")}</ol></section>`;
+</dl></li>`).join("")}</ol></details></section>`;
   }
   verified() {
     if (!this.dates.length) return "";
@@ -129,23 +133,52 @@ function entityPage(e) {
     const stages = Object.entries(e.value_chain_stages ?? {}).map(([s, l]) => `${esc(db.sectors.get(s).name_zh)}：${l.map((g) => esc(db.sectors.get(s).stages.find((x) => x.id === g).name_zh)).join("，")}`).join("<br>");
     body = `${head}${reviewed.get(`entity/${e.id}`) ? "" : draft}<p class="lede">${p.rich(e.description.text)} ${p.mark(e.description, "描述")}</p>`
       + section("基本信息", "这张表列出总部、成立的年份和上市的情况。", table(["项目", "内容", "来源"], [...basics.map(([k, v, x]) => [cell(k), cell(v), cell(p.mark(x, k))]), ...(stages ? [[cell("在价值链里的环节"), cell(stages), cell("")]] : [])]))
-      + ["business", "revenue_structure", "profit_source"].filter((k) => e[k]).map((k) => `<section><h2>${TEXT_FIELDS[k]}</h2><p>${e[k].tier === "undisclosed" ? "未公开。" : p.rich(e[k].text)} ${p.mark(e[k], TEXT_FIELDS[k])}</p></section>`).join("")
-      + section("数字", "每一行是一个指标在一个时间的值。点击数字可以看来源。点击表头可以排序。", factTable(p, (e.facts ?? []).filter((f) => f.unit !== "text")))
-      + statements(p, e.facts);
+      + field(p, e, "business")
+      + Object.entries(e.value_chain_stages ?? {}).map(([s, l]) => section(`在${esc(db.sectors.get(s).name_zh)}价值链里的位置`, "从上到下是从上游到下游。上游的公司卖东西给下游的公司。有颜色的环节是它参加的环节。一个公司参加多个环节时，叫作垂直整合。", charts.position(p, db.sectors.get(s), l))).join("")
+      + field(p, e, "revenue_structure", "柱子越长，收入越多。点击柱子可以看来源。", charts.structure(p, e.facts ?? [], db.metrics, "revenue"))
+      + field(p, e, "profit_source", "柱子越长，营业利润越多。向左的柱子表示亏损。点击柱子可以看来源。", charts.structure(p, e.facts ?? [], db.metrics, "operating_profit"))
+      + section("历史走势", "一根柱子是一年。用它看这个数字是在上升还是在下降。点击柱子可以看这一年的来源。", charts.trend(p, e.facts ?? [], db.metrics))
+      + section("总部和地区", "这张地图说明总部在哪里，以及收入来自哪些地区。", charts.map(p, e, db.places, "../"));
   }
+  body += section("控股树", "这张图从上到下是从所有者到它拥有的公司和品牌。百分比是股权的比例。点击一组的名称可以展开或折叠。", charts.tree(p, db, e.id, owning));
+  body += section("关系图", "中间是这个公司。周围是和它有直接关系的公司。线的颜色表示关系的种类。点击名称可以打开那个公司的页面。", charts.graph(e.name_en, neighbours(e)));
   const rows = (group) => relations.filter((r) => RELATIONS[r.rel.type].group === group && (r.from === e.id || r.to === e.id)).map((r) => {
     const out = r.from === e.id, other = out ? r.to : r.from, R = RELATIONS[r.rel.type], pct = (k) => (typeof r.rel[k] === "number" ? `${r.rel[k]}%` : "未公开");
     const label = `${db.entities.get(r.from).name_en} ${R.out} ${db.entities.get(r.to).name_en}`;
     const c = [cell(out ? R.out : R.in), cell(p.link(other)), cell(ENTITY_TYPES[db.entities.get(other).type])];
-    if (group === "ownership") c.push(cell(r.rel.type === "brand_of" ? "不适用" : pct("share_pct"), r.rel.share_pct ?? -1), cell(r.rel.type === "brand_of" ? "不适用" : pct("voting_pct"), r.rel.voting_pct ?? -1), cell(r.rel.type === "owns" ? (r.rel.controlling ? "是" : "否") : "不适用"));
+    if (group === "ownership") c.push(cell(r.rel.type === "brand_of" ? "不适用" : pct("share_pct"), r.rel.share_pct ?? -1), cell(typeof r.rel.voting_pct === "number" ? `${r.rel.voting_pct}%` : "—", r.rel.voting_pct ?? -1), cell(r.rel.type === "owns" ? (r.rel.controlling ? "是" : "否") : "不适用"));
     c.push(cell(esc(r.rel.period)), cell(p.mark(r.rel, label, typeof r.rel.share_pct === "number" ? `股权 ${r.rel.share_pct}%` : null)));
     return c;
   });
-  body += section("所有权", "这张表说明谁拥有它，以及它拥有谁。股权是拥有的股份的比例。投票权是在股东大会上投票的比例。两个比例可以不同。", table(["关系", "对方", "类型", "股权", "投票权", "是否控股", "数据的时间", "来源"], rows("ownership")));
+  body += section("所有权", "这张表说明谁拥有它，以及它拥有谁。股权是拥有的股份的比例。投票权是在股东大会上投票的比例。两个比例可以不同。来源没有单独写投票权时，显示一条横线。", table(["关系", "对方", "类型", "股权", "投票权", "是否控股", "数据的时间", "来源"], rows("ownership")));
   body += section("上游和下游", "这张表列出合作的关系。上游卖东西给它。下游从它买东西，或者替它销售。", table(["关系", "对方", "类型", "数据的时间", "来源"], rows("chain")));
-  if (full(e)) body += rivals(p, e);
+  if (full(e)) {
+    body += rivals(p, e);
+    const nums = (e.facts ?? []).filter((f) => f.unit !== "text");
+    if (nums.length) body += `<section><h2>全部数字</h2><p class="how">每一行是一个指标在一个时间的值。点击数字可以看来源。点击表头可以排序。</p><details class="more"><summary>打开表格（${nums.length} 行）</summary>${factTable(p, nums)}</details></section>`;
+    body += statements(p, e.facts);
+  }
   body += p.verified() + p.sources();
   return shell({ title: `${e.name_en} · ${SITE}`, up: "../", crumbs, body });
+}
+/* 一段文字，加上和它有关的图 */
+function field(p, e, k, how = "", chart = "") {
+  if (!e[k]) return "";
+  return `<section><h2>${TEXT_FIELDS[k]}</h2><p>${e[k].tier === "undisclosed" ? "未公开。" : p.rich(e[k].text)} ${p.mark(e[k], TEXT_FIELDS[k])}</p>${chart ? `<p class="how">${how}</p>${chart}` : ""}</section>`;
+}
+/* 关系图的邻居：按关系的种类分组 */
+const owning = relations.filter((r) => RELATIONS[r.rel.type].group === "ownership").map((r) => (r.rel.type === "brand_of" ? { owner: r.to, owned: r.from, rel: r.rel } : { owner: r.from, owned: r.to, rel: r.rel }));
+function neighbours(e) {
+  const node = (id) => ({ t: db.entities.get(id).name_en, h: `${id}.html` }), uniq = (ids) => [...new Set(ids)].sort((a, b) => db.entities.get(a).name_en.localeCompare(db.entities.get(b).name_en)).map(node), g = [];
+  g.push({ kind: "own", side: "in", title: "所有者", nodes: uniq(owning.filter((x) => x.owned === e.id).map((x) => x.owner)) });
+  g.push({ kind: "own", side: "out", title: "它控股的", nodes: uniq(owning.filter((x) => x.owner === e.id && (x.rel.type === "brand_of" || x.rel.controlling)).map((x) => x.owned)) });
+  g.push({ kind: "own", side: "out", title: "它有少数股份的", nodes: uniq(owning.filter((x) => x.owner === e.id && x.rel.type !== "brand_of" && !x.rel.controlling).map((x) => x.owned)) });
+  for (const [type, R] of Object.entries(RELATIONS)) if (R.group === "chain") {
+    g.push({ kind: "chain", side: "out", title: R.out, nodes: uniq(relations.filter((r) => r.rel.type === type && r.from === e.id).map((r) => r.to)) });
+    g.push({ kind: "chain", side: "in", title: R.in, nodes: uniq(relations.filter((r) => r.rel.type === type && r.to === e.id).map((r) => r.from)) });
+  }
+  g.push({ kind: "peer", side: "in", title: "同一个环节", nodes: uniq(peers(e).flatMap((x) => x.list.map((o) => o.id))) });
+  return g;
 }
 const factTable = (p, list) => table(["指标", "分类", "时间", "值"], [...list].sort((a, b) => a.metric.localeCompare(b.metric) || String(b.period).localeCompare(String(a.period))).map((f) => [cell(`<span title="${esc(db.metrics[f.metric].definition)}">${esc(db.metrics[f.metric].name_zh)}</span>`), cell(f.segment ? `${esc(f.segment.dimension)}：${esc(f.segment.name)}` : "合计"), cell(esc(f.period)), cell(p.value(f), f.value ?? -1)]));
 const statements = (p, list) => { const t = (list ?? []).filter((f) => f.unit === "text"); return t.length ? `<section><h2>其他事实</h2><ul>${t.map((f) => `<li>${p.rich(f.value)} <span class="period">${esc(f.period)}</span> ${p.mark(f, `${db.metrics[f.metric].name_zh}，${f.period}`)}</li>`).join("")}</ul></section>` : ""; };
@@ -153,12 +186,9 @@ const statements = (p, list) => { const t = (list ?? []).filter((f) => f.unit ==
 /* 竞争对手自动得出：同一个 Sector 的同一个环节，并且不是同一个所有者 */
 const ownerOf = new Map(); for (const r of relations) { if (r.rel.type === "brand_of") ownerOf.set(r.from, r.to); if (r.rel.type === "owns" && r.rel.controlling) ownerOf.set(r.to, r.from); }
 const top = (id) => { let x = id; for (let i = 0; i < 20 && ownerOf.has(x); i++) x = ownerOf.get(x); return x; };
+const peers = (e) => (full(e) ? Object.entries(e.value_chain_stages ?? {}).flatMap(([s, list]) => list.map((g) => ({ s, g, list: entities.filter((o) => o.id !== e.id && full(o) && o.type === e.type && o.value_chain_stages?.[s]?.includes(g) && top(o.id) !== top(e.id)) }))).filter((x) => x.list.length) : []);
 function rivals(p, e) {
-  const rows = [];
-  for (const [s, list] of Object.entries(e.value_chain_stages ?? {})) for (const g of list) {
-    const same = entities.filter((o) => o.id !== e.id && full(o) && o.type === e.type && o.value_chain_stages?.[s]?.includes(g) && top(o.id) !== top(e.id));
-    if (same.length) rows.push([cell(`${esc(db.sectors.get(s).name_zh)}：${esc(db.sectors.get(s).stages.find((x) => x.id === g).name_zh)}`), cell(same.map((o) => p.link(o.id)).join("，"))]);
-  }
+  const rows = peers(e).map(({ s, g, list }) => [cell(`${esc(db.sectors.get(s).name_zh)}：${esc(db.sectors.get(s).stages.find((x) => x.id === g).name_zh)}`), cell(list.map((o) => p.link(o.id)).join("，"))]);
   return section("同一个环节的其他公司", "这张表是自动得出的。它列出同一个 Sector、同一个环节、同一种类型，并且所有者不同的公司。它们通常互相竞争。这不是任何一家公司的说法。", table(["环节", "公司"], rows));
 }
 
@@ -180,7 +210,7 @@ function sectorPage(s) {
 /* ---------- 输出 ---------- */
 fs.rmSync(OUT, { recursive: true, force: true });
 for (const d of ["assets", "entities", "sectors"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
-for (const f of ["style.css", "app.js", "theme.js", "icon.svg"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(OUT, "assets", f));
+for (const f of ["style.css", "app.js", "theme.js", "icon.svg", "land.svg"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(OUT, "assets", f));
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 for (const e of entities) fs.writeFileSync(path.join(OUT, "entities", `${e.id}.html`), entityPage(e));
 for (const s of sectors) fs.writeFileSync(path.join(OUT, "sectors", `${s.id}.html`), sectorPage(s));

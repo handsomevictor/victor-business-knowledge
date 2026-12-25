@@ -46,4 +46,6 @@ npm run check      # 用浏览器检查全部页面（需要 Chromium）
 - 代码：[MIT](LICENSE)
 - 数据和文字（`data/`，`content/`）：[CC BY 4.0](LICENSE-CONTENT.txt)
 
+- 地图的陆地轮廓：[Natural Earth](https://www.naturalearthdata.com/)（公有领域）。它没有国界。
+
 公司名和品牌名属于它们各自的所有者。这个项目和它们没有关系。发现错误时，请开一个 issue，并且附上来源的链接。

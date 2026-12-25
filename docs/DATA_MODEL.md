@@ -14,6 +14,7 @@
 | `content/sectors/<id>.md` | 一个行业的入门文字 |
 | `data/metrics.yaml` | 指标的清单。新的指标先加在这里 |
 | `data/countries.yaml` | 国家和地区的中文名 |
+| `data/places.yaml` | 城市和地区在地图上的位置。只用于画图 |
 | `data/reviews.json` | 检查记录。只由 `tools/mark_reviewed.mjs` 写 |
 
 `id` 只用小写英文字母、数字和连字符。它和文件名相同。
@@ -69,6 +70,12 @@ relations:
 - 公司、集团、品牌和基金必须有 `hq`、`founded`、`listed`、四段文字、至少一个规模的指标，以及所有者。没有可靠的数据时，写 `undisclosed`。
 - 占位的 Entity 写 `status: stub`。它只有 `id`、`name_en`、`name_zh`、`aliases`、`type` 和 `sectors`。页面显示"待补充"。
 - `unit`：`percent`，`year`，`text`，`count`，或者三个字母的货币。`count` 和货币后面可以加 `_thousand`、`_million` 或 `_billion`。
+
+图表从 Fact 自动生成：
+
+- 走势图：同一个指标、单位和分类至少有三个年份。
+- 收入结构和利润结构：`revenue` 和 `operating_profit`，同一个 `dimension` 和同一个时间至少有两类。
+- 地图：`dimension: 地区` 的收入。地区的名称必须在 `data/places.yaml` 里。
 
 ## 4. Relation
 

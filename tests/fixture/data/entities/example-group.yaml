@@ -16,5 +16,23 @@ facts:
   - { id: rev-2024, metric: revenue, value: 1500, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
   - { id: rev-2023, metric: revenue, value: 90, unit: CHF_million, period: FY2023, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
   - { id: share, metric: market_share, value: 12.5, unit: percent, period: 2024, source_ids: [example-news-a], verified_on: 2025-12-02, tier: disputed, author: Example Analysts, note: 这是估计值。, counter: { party: Example Group, claim: 公司说这个数字不对。, source_ids: [example-report] } }
+  - { metric: revenue, value: 700, unit: CHF_million, period: FY2019, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, value: 1100, unit: CHF_million, period: FY2020, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, value: 1350, unit: CHF_million, period: FY2021, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, segment: { dimension: 产品类别, name: 产品甲 }, value: 900, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, segment: { dimension: 产品类别, name: 产品乙 }, value: 400, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, segment: { dimension: 产品类别, name: 产品丙 }, value: 200, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, segment: { dimension: 产品类别, name: 产品甲 }, value: 60, unit: CHF_million, period: FY2023, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, segment: { dimension: 产品类别, name: 产品乙 }, value: 20, unit: CHF_million, period: FY2023, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, segment: { dimension: 产品类别, name: 产品丙 }, value: 10, unit: CHF_million, period: FY2023, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, segment: { dimension: 地区, name: 欧洲 }, value: 1000, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: revenue, segment: { dimension: 地区, name: 亚太 }, value: 500, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: operating_profit, segment: { dimension: 业务部门, name: 部门甲 }, value: 300, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: operating_profit, segment: { dimension: 业务部门, name: 部门乙 }, value: -80, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { metric: market_share, value: 10, unit: percent, period: 2021, source_ids: [example-news-a], verified_on: 2025-12-02, tier: estimate, author: Example Analysts, note: 这是估计值。 }
+  - { metric: market_share, value: 11, unit: percent, period: 2022, source_ids: [example-news-a], verified_on: 2025-12-02, tier: estimate, author: Example Analysts, note: 这是估计值。 }
+  - { metric: market_share, value: 12, unit: percent, period: 2023, source_ids: [example-news-a], verified_on: 2025-12-02, tier: estimate, author: Example Analysts, note: 这是估计值。 }
 relations:
   - { type: owns, target: example-brand, share_pct: 60, voting_pct: 80, controlling: true, period: 2024-12-31, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { type: owns, target: example-maker, share_pct: 20, controlling: false, period: 2024-12-31, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { type: supplies, target: example-maker, period: 2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
