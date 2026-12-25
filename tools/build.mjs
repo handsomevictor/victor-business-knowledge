@@ -1,0 +1,204 @@
+// 从 data/ 和 content/ 生成 site/ 里的静态网站。先运行全部检查，有错误时不生成。
+// 用法：node tools/build.mjs             本机预览版（没有通过检查的内容有提示条）
+//       node tools/build.mjs --release   发布版（没有通过检查的 Entity 显示为“待补充”）
+//       DATA_DIR=… CONTENT_DIR=… SITE_DIR=tmp/… node tools/build.mjs   只用于测试
+import fs from "node:fs";
+import path from "node:path";
+import MarkdownIt from "markdown-it";
+import { ROOT, ENTITY_TYPES, TIERS, SOURCE_TYPES, RELATIONS, TEXT_FIELDS, TOKEN, loadDb, isReviewed, formatValue, rawValue } from "./lib/data.mjs";
+import { validate } from "./lib/validate.mjs";
+
+const RELEASE = process.argv.includes("--release");
+const OUT = path.resolve(ROOT, process.env.SITE_DIR || "site");
+if (OUT !== path.join(ROOT, "site") && !OUT.startsWith(path.join(ROOT, "tmp") + path.sep)) { console.error(`SITE_DIR 只能在 tmp/ 里：${OUT}`); process.exit(1); }
+const SITE = "商业世界地图", REPO = "https://github.com/handsomevictor/victor-business-knowledge";
+
+const db = loadDb({ dataDir: path.resolve(ROOT, process.env.DATA_DIR || "data"), contentDir: path.resolve(ROOT, process.env.CONTENT_DIR || "content") });
+const errors = validate(db);
+if (errors.length) { console.error(errors.map((e) => "错误 " + e).join("\n")); console.error(`共 ${errors.length} 个错误。没有生成网站。`); process.exit(1); }
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
+
+/* ---------- 哪些内容可以显示 ---------- */
+const reviewed = new Map();
+for (const id of db.entities.keys()) reviewed.set(`entity/${id}`, isReviewed(db, "entity", id));
+for (const id of db.sectors.keys()) reviewed.set(`sector/${id}`, isReviewed(db, "sector", id));
+const full = (e) => e.status !== "stub" && (!RELEASE || reviewed.get(`entity/${e.id}`));
+const active = (s) => s.status === "active" && (!RELEASE || reviewed.get(`sector/${s.id}`));
+const entities = [...db.entities.values()], sectors = [...db.sectors.values()].sort((a, b) => a.order - b.order);
+const relations = entities.filter(full).flatMap((e) => (e.relations ?? []).map((r) => ({ from: e.id, to: r.target, rel: r })));
+
+/* 每个 Fact 属于哪个 Entity 或 Sector。来源清单用它写清楚数字是谁的 */
+const factOwner = new Map(); for (const o of [...entities, ...sectors]) for (const f of o.facts ?? []) factOwner.set(f, o.id);
+const ownerName = (id) => db.entities.get(id)?.name_en ?? db.sectors.get(id).name_zh;
+
+/* ---------- 一个页面的上下文：收集这一页用到的全部事实，放在页尾的来源清单里 ---------- */
+class Page {
+  constructor(self, up) { this.self = self; this.up = up; this.items = []; this.dates = []; }
+  /* 登记一个事实，返回它在来源清单里的编号。同一个事实只登记一次 */
+  cite(x, label, shown) {
+    let i = this.items.findIndex((t) => t.x === x);
+    if (i < 0) { this.items.push({ x, label, shown }); i = this.items.length - 1; if (x.verified_on) this.dates.push(x.verified_on); }
+    return i + 1;
+  }
+  tag(x) { return x.tier === "official" ? "" : `<span class="tier ${x.tier}">${TIERS[x.tier]}</span>`; }
+  value(f, { period = false } = {}) {
+    const own = factOwner.get(f), name = (own && own !== this.self ? `${ownerName(own)}：` : "") + db.metrics[f.metric].name_zh + (f.segment ? `（${f.segment.name}）` : ""), shown = f.tier === "undisclosed" ? "未公开" : f.unit === "text" ? "陈述" : formatValue(f.value, f.unit);
+    const n = this.cite(f, `${name}，${f.period}`, f.unit === "text" ? null : rawValue(f.value, f.unit));
+    return `<a class="fact ${f.tier}" href="#c${n}" data-cite="c${n}">${esc(shown)}</a>${period ? `<span class="period">${esc(f.period)}</span>` : ""}${this.tag(f)}`;
+  }
+  /* 文字后面的来源标记 */
+  mark(x, label, shown) { const n = this.cite(x, label, shown); return `<a class="cite" href="#c${n}" data-cite="c${n}" aria-label="看来源">来源</a>${this.tag(x)}`; }
+  link(id, text) { const e = db.entities.get(id); return `<a class="ent" href="${this.up}entities/${id}.html">${esc(text ?? e.name_en)}</a>`; }
+  /* 把 [[…]] 和 {{…}} 换成链接。先用占位符，再做 Markdown */
+  rich(s, inline = true) {
+    const keep = [];
+    const t = s.replace(TOKEN, (m, ent, text, owner, fact, code) => {
+      let h;
+      if (ent) h = this.link(ent, text);
+      else if (fact) { const o = owner ?? this.self, f = (db.entities.get(o)?.facts ?? db.sectors.get(o)?.facts).find((x) => x.id === fact); h = f.unit === "text" ? this.rich(f.value) + this.mark(f, `${db.metrics[f.metric].name_zh}，${f.period}`) : this.value(f); }
+      else h = `<code>${esc(code)}</code>`;
+      keep.push(h); return `\uE000${keep.length - 1}\uE001`;
+    });
+    return (inline ? md.renderInline(t.trim()) : md.render(t)).replace(/\uE000(\d+)\uE001/g, (_, i) => keep[i]);
+  }
+  srcs(ids) { return ids.map((id) => { const s = db.sources.get(id); return `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>（${esc(s.publisher)}，${SOURCE_TYPES[s.type]}，${s.published_on ? `发布于 ${esc(s.published_on)}` : "页面没有写发布日期"}）`; }).join("<br>"); }
+  /* 页尾：这一页的全部来源。没有 JavaScript 时，点击数字会跳到这里 */
+  sources() {
+    if (!this.items.length) return "";
+    return `<section id="sources"><h2>来源</h2><p class="how">这里列出这一页的全部事实。点击页面里的数字或“来源”，可以直接看到对应的一条。</p><ol class="cites">${this.items.map(({ x, label, shown }, i) => `<li id="c${i + 1}"><b>${esc(label)}</b>${shown ? `<span class="raw">${esc(shown)}</span>` : ""}<dl>
+<dt>可信度</dt><dd><span class="tier ${x.tier}">${TIERS[x.tier]}</span>${x.author ? `估计的作者：${esc(x.author)}` : ""}</dd>
+${x.source_ids?.length ? `<dt>来源</dt><dd>${this.srcs(x.source_ids)}</dd>` : ""}
+${x.period ? `<dt>数据的时间</dt><dd>${esc(x.period)}</dd>` : ""}
+<dt>验证的日期</dt><dd>${esc(x.verified_on)}</dd>
+${x.note ? `<dt>说明</dt><dd>${esc(x.note)}</dd>` : ""}
+${x.counter ? `<dt>反对的说法</dt><dd><b>${esc(x.counter.party)}</b>：${esc(x.counter.claim)}<br>${this.srcs(x.counter.source_ids)}</dd>` : ""}
+</dl></li>`).join("")}</ol></section>`;
+  }
+  verified() {
+    if (!this.dates.length) return "";
+    const d = [...this.dates].sort(), a = d[0], b = d.at(-1);
+    return `<p class="verified">最后验证：${b}${a === b ? "" : `。最早的一项验证于 ${a}`}</p>`;
+  }
+}
+
+/* ---------- 页面外壳 ---------- */
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'";
+function shell({ title, up, body, crumbs = "", scripts = [] }) {
+  return `<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>${esc(title)}</title>
+<link rel="icon" href="${up}assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${up}assets/style.css">
+<script src="${up}assets/theme.js"></script>
+${[...scripts, "app"].map((s) => `<script src="${up}assets/${s}.js" defer></script>`).join("\n")}
+</head>
+<body>
+<header class="topbar"><a class="brand" href="${up}index.html">${SITE}</a>${crumbs ? `<a class="home" href="${up}index.html">返回主页</a>` : ""}<span class="spacer"></span><button class="icon-btn" id="theme" type="button" aria-label="切换浅色或深色"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 2.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></header>
+<main><article class="content">${crumbs ? `<nav class="crumbs" aria-label="位置">${crumbs}</nav>` : ""}${body}</article></main>
+<footer class="foot"><p>内容只用于学习，不是投资建议。数据可能已经过时。</p><p>数据和文字：<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hans" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>。代码：MIT。<a href="${REPO}" target="_blank" rel="noopener noreferrer">全部数据和代码</a></p></footer>
+<dialog id="cite-box" aria-label="来源"><div class="cite-body"></div><button class="btn" type="button" id="cite-close">关闭</button></dialog>
+</body>
+</html>
+`;
+}
+const draft = '<p class="draft">这一页还没有通过全部检查。它只在本机预览里出现。</p>';
+const bilingual = (e) => `${esc(e.name_en)}${e.name_zh ? `<span class="zh">${esc(e.name_zh)}</span>` : ""}`;
+/* 每个部分都有一段“怎样读”的说明 */
+const section = (title, how, html) => (html ? `<section><h2>${title}</h2><p class="how">${how}</p>${html}</section>` : "");
+const cell = (html, sort) => `<td${sort === undefined ? "" : ` data-v="${esc(sort)}"`}>${html}</td>`;
+const table = (heads, rows, { filter = rows.length > 8 } = {}) => (rows.length ? `<div class="data-table">${filter ? '<input class="filter" type="search" placeholder="筛选这张表" aria-label="筛选这张表">' : ""}<div class="table-wrap"><table><thead><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.join("")}</tr>`).join("")}</tbody></table></div></div>` : "");
+
+/* ---------- Entity 页 ---------- */
+function entityPage(e) {
+  const p = new Page(e.id, "../"), crumbs = `<a href="../index.html">主页</a>${e.sectors.map((s) => `<a href="../sectors/${s}.html">${esc(db.sectors.get(s).name_zh)}</a>`).join("")}`;
+  const head = `<h1>${bilingual(e)}</h1><p class="kind">${ENTITY_TYPES[e.type]}</p>`;
+  let body;
+  if (!full(e)) body = `${head}<p class="stub">待补充。这个 Entity 的资料还没有写完。下面只有其他页面里提到它的关系。</p>`;
+  else {
+    const basics = [];
+    if (e.hq) basics.push(["总部", e.hq.tier === "undisclosed" ? "未公开" : `${esc(db.countries[e.hq.country])}，${esc(e.hq.city)}`, e.hq]);
+    if (e.founded) basics.push(["成立", e.founded.tier === "undisclosed" ? "未公开" : `${e.founded.year} 年`, e.founded]);
+    if (e.listed) basics.push(["上市", e.listed.tier === "undisclosed" ? "未公开" : e.listed.is_listed ? `是，${esc(e.listed.exchange)}${e.listed.ticker ? `（${esc(e.listed.ticker)}）` : ""}` : "否", e.listed]);
+    const stages = Object.entries(e.value_chain_stages ?? {}).map(([s, l]) => `${esc(db.sectors.get(s).name_zh)}：${l.map((g) => esc(db.sectors.get(s).stages.find((x) => x.id === g).name_zh)).join("，")}`).join("<br>");
+    body = `${head}${reviewed.get(`entity/${e.id}`) ? "" : draft}<p class="lede">${p.rich(e.description.text)} ${p.mark(e.description, "描述")}</p>`
+      + section("基本信息", "这张表列出总部、成立的年份和上市的情况。", table(["项目", "内容", "来源"], [...basics.map(([k, v, x]) => [cell(k), cell(v), cell(p.mark(x, k))]), ...(stages ? [[cell("在价值链里的环节"), cell(stages), cell("")]] : [])]))
+      + ["business", "revenue_structure", "profit_source"].filter((k) => e[k]).map((k) => `<section><h2>${TEXT_FIELDS[k]}</h2><p>${e[k].tier === "undisclosed" ? "未公开。" : p.rich(e[k].text)} ${p.mark(e[k], TEXT_FIELDS[k])}</p></section>`).join("")
+      + section("数字", "每一行是一个指标在一个时间的值。点击数字可以看来源。点击表头可以排序。", factTable(p, (e.facts ?? []).filter((f) => f.unit !== "text")))
+      + statements(p, e.facts);
+  }
+  const rows = (group) => relations.filter((r) => RELATIONS[r.rel.type].group === group && (r.from === e.id || r.to === e.id)).map((r) => {
+    const out = r.from === e.id, other = out ? r.to : r.from, R = RELATIONS[r.rel.type], pct = (k) => (typeof r.rel[k] === "number" ? `${r.rel[k]}%` : "未公开");
+    const label = `${db.entities.get(r.from).name_en} ${R.out} ${db.entities.get(r.to).name_en}`;
+    const c = [cell(out ? R.out : R.in), cell(p.link(other)), cell(ENTITY_TYPES[db.entities.get(other).type])];
+    if (group === "ownership") c.push(cell(r.rel.type === "brand_of" ? "不适用" : pct("share_pct"), r.rel.share_pct ?? -1), cell(r.rel.type === "brand_of" ? "不适用" : pct("voting_pct"), r.rel.voting_pct ?? -1), cell(r.rel.type === "owns" ? (r.rel.controlling ? "是" : "否") : "不适用"));
+    c.push(cell(esc(r.rel.period)), cell(p.mark(r.rel, label, typeof r.rel.share_pct === "number" ? `股权 ${r.rel.share_pct}%` : null)));
+    return c;
+  });
+  body += section("所有权", "这张表说明谁拥有它，以及它拥有谁。股权是拥有的股份的比例。投票权是在股东大会上投票的比例。两个比例可以不同。", table(["关系", "对方", "类型", "股权", "投票权", "是否控股", "数据的时间", "来源"], rows("ownership")));
+  body += section("上游和下游", "这张表列出合作的关系。上游卖东西给它。下游从它买东西，或者替它销售。", table(["关系", "对方", "类型", "数据的时间", "来源"], rows("chain")));
+  if (full(e)) body += rivals(p, e);
+  body += p.verified() + p.sources();
+  return shell({ title: `${e.name_en} · ${SITE}`, up: "../", crumbs, body });
+}
+const factTable = (p, list) => table(["指标", "分类", "时间", "值"], [...list].sort((a, b) => a.metric.localeCompare(b.metric) || String(b.period).localeCompare(String(a.period))).map((f) => [cell(`<span title="${esc(db.metrics[f.metric].definition)}">${esc(db.metrics[f.metric].name_zh)}</span>`), cell(f.segment ? `${esc(f.segment.dimension)}：${esc(f.segment.name)}` : "合计"), cell(esc(f.period)), cell(p.value(f), f.value ?? -1)]));
+const statements = (p, list) => { const t = (list ?? []).filter((f) => f.unit === "text"); return t.length ? `<section><h2>其他事实</h2><ul>${t.map((f) => `<li>${p.rich(f.value)} <span class="period">${esc(f.period)}</span> ${p.mark(f, `${db.metrics[f.metric].name_zh}，${f.period}`)}</li>`).join("")}</ul></section>` : ""; };
+
+/* 竞争对手自动得出：同一个 Sector 的同一个环节，并且不是同一个所有者 */
+const ownerOf = new Map(); for (const r of relations) { if (r.rel.type === "brand_of") ownerOf.set(r.from, r.to); if (r.rel.type === "owns" && r.rel.controlling) ownerOf.set(r.to, r.from); }
+const top = (id) => { let x = id; for (let i = 0; i < 20 && ownerOf.has(x); i++) x = ownerOf.get(x); return x; };
+function rivals(p, e) {
+  const rows = [];
+  for (const [s, list] of Object.entries(e.value_chain_stages ?? {})) for (const g of list) {
+    const same = entities.filter((o) => o.id !== e.id && full(o) && o.type === e.type && o.value_chain_stages?.[s]?.includes(g) && top(o.id) !== top(e.id));
+    if (same.length) rows.push([cell(`${esc(db.sectors.get(s).name_zh)}：${esc(db.sectors.get(s).stages.find((x) => x.id === g).name_zh)}`), cell(same.map((o) => p.link(o.id)).join("，"))]);
+  }
+  return section("同一个环节的其他公司", "这张表是自动得出的。它列出同一个 Sector、同一个环节、同一种类型，并且所有者不同的公司。它们通常互相竞争。这不是任何一家公司的说法。", table(["环节", "公司"], rows));
+}
+
+/* ---------- Sector 页 ---------- */
+function sectorPage(s) {
+  const p = new Page(s.id, "../"), crumbs = '<a href="../index.html">主页</a>', head = `<h1>${esc(s.name_zh)}<span class="zh">${esc(s.name_en)}</span></h1>`;
+  if (!active(s)) return shell({ title: `${s.name_zh} · ${SITE}`, up: "../", crumbs, body: `${head}<p class="lede">${p.rich(s.summary)}</p><p class="stub">这个 Sector 正在准备。现在还没有内容。</p>` });
+  const latest = (e) => (e.facts ?? []).filter((f) => f.metric === s.scale_metric && !f.segment).sort((a, b) => String(b.period).localeCompare(String(a.period)))[0];
+  const list = s.listing.map((l) => ({ l, e: db.entities.get(l.entity) }));
+  const why = { rank: "按指标入选", exception: "有名的例外", chain: "价值链的重要环节" };
+  const body = `${head}${reviewed.get(`sector/${s.id}`) ? "" : draft}<div class="intro">${p.rich(db.content.get(s.id), false)}</div>`
+    + section("价值链", "从上到下是从上游到下游。上游的公司卖东西给下游的公司。", `<ol class="chain">${s.stages.map((g) => `<li><h3>${esc(g.name_zh)}<span class="zh">${esc(g.name_en)}</span></h3><p>${p.rich(g.description)}</p><p class="ents">${entities.filter((e) => full(e) && e.value_chain_stages?.[s.id]?.includes(g.id)).map((e) => p.link(e.id)).join("，") || '<span class="muted">待补充</span>'}</p></li>`).join("")}</ol>`)
+    + section("收录的公司", `这张表列出这个 Sector 收录的公司。规模的指标是${esc(db.metrics[s.scale_metric].name_zh)}：${esc(db.metrics[s.scale_metric].definition)}`, table(["名称", "中文名", "类型", "为什么收录", db.metrics[s.scale_metric].name_zh], list.map(({ l, e }) => { const f = full(e) && latest(e); return [cell(p.link(e.id), e.name_en), cell(esc(e.name_zh ?? "")), cell(ENTITY_TYPES[e.type]), cell(why[l.reason]), cell(f ? p.value(f, { period: true }) : '<span class="muted">待补充</span>', f?.value ?? -1)]; }), { filter: true }))
+    + section("行业的数字", "每一行是这个行业的一个指标在一个时间的值。点击数字可以看来源。", factTable(p, (s.facts ?? []).filter((f) => f.unit !== "text")))
+    + statements(p, s.facts) + p.verified() + p.sources();
+  return shell({ title: `${s.name_zh} · ${SITE}`, up: "../", crumbs, body });
+}
+
+/* ---------- 输出 ---------- */
+fs.rmSync(OUT, { recursive: true, force: true });
+for (const d of ["assets", "entities", "sectors"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
+for (const f of ["style.css", "app.js", "theme.js", "icon.svg"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(OUT, "assets", f));
+fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
+for (const e of entities) fs.writeFileSync(path.join(OUT, "entities", `${e.id}.html`), entityPage(e));
+for (const s of sectors) fs.writeFileSync(path.join(OUT, "sectors", `${s.id}.html`), sectorPage(s));
+
+/* 搜索索引：[显示的名称, 中文名, 其他写法, 种类, 网址] */
+const index = [...sectors.map((s) => [s.name_en, s.name_zh, [], "Sector", `sectors/${s.id}.html`]), ...entities.map((e) => [e.name_en, e.name_zh ?? "", e.aliases ?? [], ENTITY_TYPES[e.type] + (full(e) ? "" : "，待补充"), `entities/${e.id}.html`])];
+fs.writeFileSync(path.join(OUT, "assets/search-index.js"), `window.SEARCH_INDEX=${JSON.stringify(index)};\n`);
+
+const home = new Page(null, ""), done = entities.filter(full);
+for (const e of done) home.dates.push(...[e.description, ...(e.facts ?? []), ...(e.relations ?? [])].map((x) => x.verified_on));
+for (const s of sectors.filter(active)) home.dates.push(...(s.facts ?? []).map((x) => x.verified_on));
+fs.writeFileSync(path.join(OUT, "index.html"), shell({ title: SITE, up: "", scripts: ["search-index"], body: `<h1>${SITE}</h1>
+<p class="lede">这个网站是一张商业世界的地图。它说明全球有哪些大的公司和品牌，谁拥有谁，每个行业怎样赚钱，以及每个行业的上游和下游是谁。</p>
+<p>每个数字都可以点击。点击以后可以看到来源、数据的时间、验证的日期和可信度。</p>
+<div class="search"><label for="q">搜索公司、品牌或行业</label><input id="q" type="search" autocomplete="off" placeholder="输入英文名或中文名"><ul id="hits" aria-live="polite"></ul><noscript><p class="muted">搜索需要 JavaScript。也可以从下面的 Sector 进入。</p></noscript></div>
+<h2>Sector</h2><p class="how">一个 Sector 是一个行业。点击名称可以看它的公司和价值链。</p>
+<ul class="sectors">${sectors.map((s) => { const n = done.filter((e) => e.sectors.includes(s.id)).length; return `<li><a href="sectors/${s.id}.html"><b>${esc(s.name_zh)}</b><span class="zh">${esc(s.name_en)}</span></a><p>${home.rich(s.summary)}</p><p class="muted">${active(s) ? `收录了 ${n} 个 Entity` : "正在准备"}</p></li>`; }).join("")}</ul>
+<h2>四个可信度级别</h2><p class="how">这张表说明每个事实旁边的标签是什么意思。官方的数字不加标签。</p>
+${table(["级别", "意思"], [["official", "来自年报、监管文件、官方统计或公司的正式公告。"], ["estimate", "来自有名的行业报告或有信誉的媒体。页面写明估计的作者。"], ["disputed", "有可靠的来源，但是相关的一方公开反对它。页面同时写出两方的说法。"], ["undisclosed", "没有可靠的数据。"]].map(([k, v]) => [cell(`<span class="tier ${k}">${TIERS[k]}</span>`), cell(v)]))}
+${home.verified()}` }));
+console.log(`${RELEASE ? "发布版" : "预览版"}：${sectors.filter(active).length} 个 Sector，${done.length} 个 Entity，${entities.length - done.length} 个待补充，${db.sources.size} 个来源`);

@@ -1,0 +1,20 @@
+id: example-group
+name_en: Example Group
+name_zh: 示例集团
+aliases: [ExG]
+type: group
+sectors: [example-sector]
+value_chain_stages: { example-sector: [brands] }
+hq: { country: CH, city: Example City, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+founded: { year: 1900, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+listed: { is_listed: true, exchange: EXAMPLE, ticker: EXG, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+description: { text: "这是一个虚构的集团。它拥有 [[example-brand]]。", period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+business: { text: "它卖虚构的产品。收入是 {{rev-2024}}。", period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+revenue_structure: { source_ids: [example-report], verified_on: 2025-12-02, tier: undisclosed, note: 查过虚构的年报。 }
+profit_source: { tier: undisclosed, verified_on: 2025-12-02, note: 查过虚构的年报。 }
+facts:
+  - { id: rev-2024, metric: revenue, value: 1500, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { id: rev-2023, metric: revenue, value: 90, unit: CHF_million, period: FY2023, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { id: share, metric: market_share, value: 12.5, unit: percent, period: 2024, source_ids: [example-news-a], verified_on: 2025-12-02, tier: disputed, author: Example Analysts, note: 这是估计值。, counter: { party: Example Group, claim: 公司说这个数字不对。, source_ids: [example-report] } }
+relations:
+  - { type: owns, target: example-brand, share_pct: 60, voting_pct: 80, controlling: true, period: 2024-12-31, source_ids: [example-report], verified_on: 2025-12-02, tier: official }

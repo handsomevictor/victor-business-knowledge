@@ -1,0 +1,138 @@
+# 数据模型
+
+相关文档：[README](../README.md)
+
+全部内容先写成 YAML 文件。`npm run validate` 检查它们。有错误时，网站不会生成。
+
+## 1. 文件
+
+| 文件 | 内容 |
+|---|---|
+| `data/entities/<id>.yaml` | 一个公司、集团、品牌、基金、家族、基金会、国家机构或个人 |
+| `data/sectors/<id>.yaml` | 一个行业：价值链的环节，收录的公司，行业的数字 |
+| `data/sources/<id>.yaml` | 一个来源 |
+| `content/sectors/<id>.md` | 一个行业的入门文字 |
+| `data/metrics.yaml` | 指标的清单。新的指标先加在这里 |
+| `data/countries.yaml` | 国家和地区的中文名 |
+| `data/reviews.json` | 检查记录。只由 `tools/mark_reviewed.mjs` 写 |
+
+`id` 只用小写英文字母、数字和连字符。它和文件名相同。
+
+## 2. 每个事实都有的字段
+
+数字、关系、描述、总部、成立年份和上市的情况都是事实。它们都有这些字段：
+
+| 字段 | 说明 |
+|---|---|
+| `source_ids` | 来源的列表 |
+| `period` | 数据对应的时间：`FY2025`，`2025`，`2025-H1`，`2025-Q3`，`2025-11` 或 `2025-12-25`。`founded` 不需要它 |
+| `verified_on` | 打开来源并且确认的日期 |
+| `tier` | 可信度级别 |
+| `note` | 说明。`estimate`、`disputed` 和 `undisclosed` 必须有 |
+| `author` | 谁做的估计。`estimate` 和 `disputed` 必须有 |
+| `counter` | 反对的一方：`{ party, claim, source_ids }`。只有 `disputed` 有，并且必须有 |
+
+可信度级别：
+
+| `tier` | 意思 | 要求 |
+|---|---|---|
+| `official` | 官方 | 至少一个来源的类型是年报、监管文件、公司公告、公司官网或官方统计 |
+| `estimate` | 公认的估计 | 必须写作者和说明 |
+| `disputed` | 有争议 | 必须写两方的说法 |
+| `undisclosed` | 未公开 | 不写值。`note` 写明查过哪里 |
+
+## 3. Entity
+
+```yaml
+id: example-group
+name_en: Example Group
+name_zh: 示例集团          # 没有通用的中文名时不写
+aliases: [ExG]             # 用于搜索
+type: group                # company group brand fund state family foundation person
+sectors: [watches]
+value_chain_stages: { watches: [movements, brands] }   # 按 Sector 分开写
+hq: { country: CH, city: Example City, period: FY2025, source_ids: [example-report], verified_on: 2026-12-25, tier: official }
+founded: { year: 1900, source_ids: [example-report], verified_on: 2026-12-25, tier: official }
+listed: { is_listed: true, exchange: EXAMPLE, ticker: EXG, period: FY2025, source_ids: [example-report], verified_on: 2026-12-25, tier: official }
+description: { text: "两到四句。", period: FY2025, source_ids: [example-report], verified_on: 2026-12-25, tier: official }
+business: { … }            # 主营业务，格式和 description 相同
+revenue_structure: { … }   # 收入结构
+profit_source: { tier: undisclosed, verified_on: 2026-12-25, note: 年报没有写。 }
+facts:
+  - { id: revenue-2025, metric: revenue, value: 0, unit: CHF_million, period: FY2025, source_ids: [example-report], verified_on: 2026-12-25, tier: official }
+  - { metric: revenue, segment: { dimension: 地区, name: 亚洲 }, value: 0, unit: CHF_million, period: FY2025, … }
+relations:
+  - { type: owns, target: example-brand, share_pct: 60, voting_pct: 80, controlling: true, period: 2025-12-31, … }
+```
+
+- 这个例子里的值是占位符，不是真实的数据。
+- 公司、集团、品牌和基金必须有 `hq`、`founded`、`listed`、四段文字、至少一个规模的指标，以及所有者。没有可靠的数据时，写 `undisclosed`。
+- 占位的 Entity 写 `status: stub`。它只有 `id`、`name_en`、`name_zh`、`aliases`、`type` 和 `sectors`。页面显示"待补充"。
+- `unit`：`percent`，`year`，`text`，`count`，或者三个字母的货币。`count` 和货币后面可以加 `_thousand`、`_million` 或 `_billion`。
+
+## 4. Relation
+
+关系写在出发的 Entity 的文件里。方向很重要。
+
+| `type` | 出发 → `target` | 可以有的字段 |
+|---|---|---|
+| `owns` | 所有者 → 被拥有的公司 | `share_pct`（股权），`voting_pct`（投票权），`controlling`（必须写） |
+| `brand_of` | 品牌 → 公司或集团 | |
+| `invests_in` | 基金 → 公司 | `share_pct`，`voting_pct` |
+| `supplies` | 供应商 → 客户 | |
+| `retails` | 零售商 → 它销售的品牌 | |
+| `distributes` | 分销商 → 品牌 | |
+| `licenses` | 授权方 → 被授权方 | |
+| `manufactures_for` | 代工厂 → 品牌 | |
+| `franchises` | 品牌方 → 加盟商 | |
+
+- 比例没有公开时，不写 `share_pct`。页面显示"未公开"。
+- 前三种是所有权的关系。`tier` 是 `estimate` 时，需要两个不同发布者的来源。
+- 竞争关系不手写。脚本从"同一个 Sector 的同一个环节"自动得出它。
+
+## 5. 文字里的标记
+
+描述、入门文字和用文字写的 Fact 使用同样的标记：
+
+| 标记 | 作用 |
+|---|---|
+| `[[example-group]]` | 链接到一个 Entity，显示它的英文名 |
+| `[[example-group\|这个集团]]` | 链接到一个 Entity，显示别的文字 |
+| `{{revenue-2025}}` | 显示这个文件里的一个 Fact |
+| `{{example-group/revenue-2025}}` | 显示另一个 Entity 或 Sector 的 Fact |
+| `` `EX-100` `` | 型号。里面可以有数字 |
+
+- 文字里不能直接写数字。数字必须来自 Fact。
+- 提到一个已有的 Entity 时，必须写成链接。
+
+## 6. Sector 和来源
+
+```yaml
+id: watches
+status: active             # planned：主页显示"正在准备"
+order: 1
+name_zh: 手表
+name_en: Watches
+summary: 一句说明。
+scale_metric: retail_value
+stages:                    # 从上游到下游
+  - { id: movements, name_zh: 机芯, name_en: Movements, description: 一句说明。 }
+listing:                   # reason: rank（按指标）, exception（有名的例外）, chain（价值链）
+  - { entity: example-group, reason: rank }
+facts: []
+```
+
+```yaml
+id: example-report
+title: Example Annual Report
+publisher: Example Group
+url: https://example.com/report
+published_on: 2026-03-01   # 页面没有写日期时，写 null，并且写 note
+type: annual_report        # regulatory_filing company_announcement company_website official_statistics industry_report news
+```
+
+## 7. 检查和发布
+
+`npm run validate` 还检查这些：来源和 `target` 存在，所有权的比例加起来不超过 100%，所有权没有形成循环，没有重复的 Fact，没有不认识的字段。
+
+发布版只显示通过了全部检查的内容。检查的结果和内容的指纹记录在 `data/reviews.json`。内容或它的来源有改动时，指纹不再相符，内容必须重新检查。

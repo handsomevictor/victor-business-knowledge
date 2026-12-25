@@ -1,0 +1,7 @@
+id: example-news-a
+title: Example News A
+publisher: Example News
+url: https://example.com/a
+published_on: null
+note: 页面没有写日期。
+type: news

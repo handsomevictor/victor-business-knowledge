@@ -1,0 +1,16 @@
+id: example-sector
+status: active
+order: 1
+name_zh: 示例行业
+name_en: Example Sector
+summary: 这是测试用的虚构行业。
+scale_metric: revenue
+stages:
+  - { id: parts, name_zh: 零件, name_en: Parts, description: 制造零件的公司。 }
+  - { id: brands, name_zh: 品牌, name_en: Brands, description: 设计产品的公司。 }
+listing:
+  - { entity: example-group, reason: rank }
+  - { entity: example-brand, reason: exception }
+  - { entity: example-maker, reason: chain }
+facts:
+  - { id: size, metric: export_value, value: 1234, unit: CHF_million, period: 2024, source_ids: [example-report], verified_on: 2025-12-01, tier: official }

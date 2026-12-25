@@ -1,0 +1,58 @@
+// 测试第 5.4 节的每一条规则：正确的虚构数据没有错误，每一种错误都会被发现。
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { ROOT, loadDb, fingerprint, isReviewed, formatValue } from "../tools/lib/data.mjs";
+import { validate } from "../tools/lib/validate.mjs";
+
+const load = () => loadDb({ dataDir: path.join(ROOT, "tests/fixture/data"), contentDir: path.join(ROOT, "tests/fixture/content") });
+const run = (change) => { const db = load(); change?.(db, db.entities.get("example-group"), db.entities.get("example-brand")); return validate(db, { today: "2025-12-31" }); };
+const finds = (name, re, change) => test(name, () => { const e = run(change); assert.ok(e.some((m) => re.test(m)), `应该发现 ${re}，实际是：\n${e.join("\n")}`); });
+
+test("正确的数据没有错误", () => assert.deepEqual(run(), []));
+test("网站的数据没有错误", () => assert.deepEqual(validate(loadDb()), []));
+
+finds("Fact 缺少来源", /缺少 source_ids/, (d, g) => { delete g.facts[0].source_ids; });
+finds("Fact 缺少验证日期", /缺少 verified_on/, (d, g) => { delete g.facts[0].verified_on; });
+finds("Fact 缺少级别", /缺少 tier/, (d, g) => { delete g.facts[0].tier; });
+finds("Relation 缺少来源", /Relation owns.*缺少 source_ids/, (d, g) => { g.relations[0].source_ids = []; });
+finds("Relation 缺少数据的时间", /Relation owns.*period/, (d, g) => { delete g.relations[0].period; });
+finds("描述缺少数据的时间", /description 的 period/, (d, g) => { delete g.description.period; });
+finds("来源不存在", /来源 nope 不存在/, (d, g) => { g.facts[0].source_ids = ["nope"]; });
+finds("target 不存在", /target 不存在/, (d, g) => { g.relations[0].target = "nope"; });
+finds("没有描述", /缺少 description/, (d, g) => { delete g.description; });
+finds("没有 Sector", /没有所属的 Sector/, (d, g) => { g.sectors = []; });
+finds("Sector 不存在", /Sector nope 不存在/, (d, g) => { g.sectors.push("nope"); });
+finds("所有权超过 100%", /超过 100%/, (d, g, b) => { const f = structuredClone(b); f.id = "example-other"; f.name_en = "Other Owner"; f.relations = [{ ...g.relations[0], share_pct: 41, voting_pct: 1 }]; d.entities.set(f.id, f); });
+finds("所有权循环", /循环/, (d, g, b) => { b.relations.push({ ...g.relations[0], target: "example-group" }); });
+finds("brand_of 也参加循环检查", /循环/, (d, g) => { g.relations.push({ type: "brand_of", target: "example-brand", period: "2024", source_ids: ["example-report"], verified_on: "2025-12-02", tier: "official" }); });
+finds("estimate 没有 note", /是 estimate，但是没有 note/, (d, g, b) => { delete b.relations[0].note; });
+finds("disputed 没有 note", /是 disputed，但是没有 note/, (d, g) => { delete g.facts[2].note; });
+finds("disputed 没有另一方的说法", /没有 counter/, (d, g) => { delete g.facts[2].counter; });
+finds("estimate 没有作者", /没有 author/, (d, g, b) => { delete b.relations[0].author; });
+finds("把新闻标成 official", /没有官方类型的来源/, (d, g) => { g.facts[0].source_ids = ["example-news-a"]; });
+finds("undisclosed 没有 note", /是 undisclosed，但是没有 note/, (d, g) => { delete g.profit_source.note; });
+finds("undisclosed 有值", /是 undisclosed，但是有 value/, (d, g) => { Object.assign(g.facts[0], { tier: "undisclosed", note: "x" }); });
+finds("验证日期在未来", /在未来/, (d, g) => { g.facts[0].verified_on = "2026-01-01"; });
+finds("验证日期不存在", /不是日期/, (d, g) => { g.facts[0].verified_on = "2025-02-30"; });
+finds("所有权只有一个估计来源", /两个不同发布者/, (d, g) => { Object.assign(g.relations[0], { tier: "estimate", author: "x", note: "x", source_ids: ["example-news-a"] }); });
+finds("文字里直接写数字", /直接写了数字/, (d, g) => { g.description.text += "它有 12 个品牌。"; });
+finds("文字里的公司没有链接", /没有写成链接/, (d, g) => { g.description.text += "它和 Example Maker 合作。"; });
+finds("文字引用的 Fact 不存在", /引用的 Fact/, (d, g) => { g.description.text += "{{nope}}"; });
+finds("手写竞争关系", /自动得出/, (d, g) => { g.relations.push({ type: "competes_with", target: "example-maker" }); });
+finds("占位 Entity 有多余的字段", /占位的 Entity 不能有/, (d) => { d.entities.get("example-maker").facts = []; });
+finds("不认识的字段", /不认识的字段/, (d, g) => { g.facts[0].valeu = 1; });
+finds("没有所有者", /没有所有者/, (d, g, b) => { g.relations = []; b.listed.is_listed = false; });
+finds("重复的 Fact", /重复/, (d, g) => { g.facts.push({ ...g.facts[0], id: "again" }); });
+
+test("两个估计来源可以用于所有权", () => assert.deepEqual(run((d, g) => Object.assign(g.relations[0], { tier: "estimate", author: "x", note: "x", source_ids: ["example-news-a", "example-news-b"] })), []));
+test("内容或来源改动以后，检查记录失效", () => {
+  const db = load(), h = fingerprint(db, "entity", "example-group"); db.reviews["entity/example-group"] = { hash: h };
+  assert.equal(isReviewed(db, "entity", "example-group"), true);
+  const s = db.sources.get("example-report"); s._raw += " ";
+  assert.equal(isReviewed(db, "entity", "example-group"), false);
+});
+test("数值的显示", () => {
+  assert.equal(formatValue(1500, "CHF_million"), "15 亿 CHF"); assert.equal(formatValue(90, "CHF_million"), "9,000 万 CHF");
+  assert.equal(formatValue(12.5, "percent"), "12.5%"); assert.equal(formatValue(null, "percent"), "未公开"); assert.equal(formatValue(1.2, "count_million"), "120 万");
+});

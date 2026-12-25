@@ -1,0 +1,5 @@
+id: example-maker
+name_en: Example Maker
+type: company
+status: stub
+sectors: [example-sector]

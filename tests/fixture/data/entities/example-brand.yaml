@@ -1,0 +1,19 @@
+id: example-brand
+name_en: Example Brand
+name_zh: 示例品牌
+aliases: []
+type: brand
+sectors: [example-sector]
+value_chain_stages: { example-sector: [brands] }
+hq: { country: CH, city: Example City, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+founded: { year: 1900, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+listed: { is_listed: true, exchange: EXAMPLE, ticker: EXG, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+description: { text: "这是一个虚构的集团。它属于 [[example-group]]。", period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+business: { text: "它卖虚构的产品。收入是 {{rev-2024}}。", period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+revenue_structure: { source_ids: [example-report], verified_on: 2025-12-02, tier: undisclosed, note: 查过虚构的年报。 }
+profit_source: { tier: undisclosed, verified_on: 2025-12-02, note: 查过虚构的年报。 }
+facts:
+  - { id: rev-2024, metric: revenue, value: 1500, unit: CHF_million, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+  - { id: rev-2023, metric: revenue, value: 90, unit: CHF_million, period: FY2023, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
+relations:
+  - { type: licenses, target: example-maker, period: 2024, source_ids: [example-news-a], verified_on: 2025-12-02, tier: estimate, author: Example News, note: 这是媒体的报道。 }
