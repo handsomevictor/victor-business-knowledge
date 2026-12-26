@@ -42,9 +42,11 @@ export function trend(page, facts, metrics) {
     const axis = t.map((v) => `<span class="grid${v === 0 ? " zero" : ""}" style="bottom:${pct(at(v))}"><i>${esc(formatValue(v, unit).replace(/ [A-Z]{3}$/, ""))}</i></span>`).join("");
     const missing = years.filter((y) => !by.has(y)), basis = [...new Set(s.map((x) => x.f.basis).filter(Boolean))];
     const who = (tier) => [...new Set(s.filter((x) => x.f.tier === tier).map((x) => x.f.author))].join("；"), li = (cls, text) => `<span class="li"><span class="key${cls}"></span>${esc(text)}</span>`, est = who("estimate"), dis = who("disputed");
-    const keys = [basis.length ? li("", "同一个口径") + li(" basis", basis.join("；")) : (est || dis) && s.some((x) => x.f.tier === "official") ? li("", "官方") : "", est ? li(" est", `估计。作者：${est}`) : "", dis ? li(" est", `有争议的估计。作者：${dis}`) : ""].join("");
+    /* 颜色的深浅表示口径，斜线表示估计 */
+    const guess = (old) => (s.some((x) => !!x.f.basis === old && x.f.tier !== "official") ? " est" : ""), hatch = (text) => (basis.length ? `<span class="li">${esc(`有斜线的柱子是${text}`)}</span>` : li(" est", text));
+    const keys = [basis.length ? li(guess(false), "同一个口径") + li(` basis${guess(true)}`, basis.join("；")) : (est || dis) && s.some((x) => x.f.tier === "official") ? li("", "官方") : "", est ? hatch(`估计。作者：${est}`) : "", dis ? hatch(`有争议的估计。作者：${dis}`) : ""].join("");
     const legend = keys ? `<p class="legend">${keys}</p>` : "";
-    return { title, html: `<figure class="chart">${legend}<div class="plot-wrap"><div class="plot">${axis}<div class="cols">${cols}</div></div></div><figcaption>单位：${unit === "percent" ? "百分比" : unit === "count" ? "数量" : esc(unit)}。${fy ? "FY26 是 FY2026 的简写。" : ""}${missing.length ? "没有柱子的年份没有找到数据。" : ""}</figcaption></figure>` };
+    return { title, html: `<figure class="chart">${legend}<div class="plot-wrap"><div class="plot">${axis}<div class="cols${years.length > 8 ? " many" : ""}">${cols}</div></div></div><figcaption>单位：${unit === "percent" ? "百分比" : unit === "count" ? "数量" : esc(unit)}。${fy ? "FY26 是 FY2026 的简写。" : ""}${missing.length ? "没有柱子的年份没有找到数据。" : ""}</figcaption></figure>` };
   });
   return panels.length ? tabs("走势", panels) : "";
 }
@@ -71,7 +73,7 @@ export function structure(page, facts, metrics, only, label = esc) {
 }
 
 /* 控股树：上面是所有者，下面是它拥有的公司和品牌。可以展开和折叠 */
-export const stake = (r) => (r.type === "brand_of" ? "品牌" : typeof r.share_pct === "number" ? `${r.share_pct}%${typeof r.voting_pct === "number" && r.voting_pct !== r.share_pct ? `，投票权 ${r.voting_pct}%` : ""}` : "比例未公开");
+export const stake = (r) => (r.type === "brand_of" ? "品牌" : r.form ? r.form : typeof r.share_pct === "number" ? `${r.share_pct}%${typeof r.voting_pct === "number" && r.voting_pct !== r.share_pct ? `，投票权 ${r.voting_pct}%` : ""}` : "比例未公开");
 export function tree(page, db, self, edges) {
   const kids = (id) => edges.filter((x) => x.owner === id && x.rel.type !== "invests_in"), parents = (id) => edges.filter((x) => x.owned === id && x.rel.type === "owns" && x.rel.controlling);
   const note = (x) => { const n = page.cite(x.rel, page.relLabel(x.owner, x.owned, x.rel), stake(x.rel)); return `<a class="stake" href="#c${n}" data-cite="c${n}">${esc(stake(x.rel))}</a>${page.tag(x.rel)}`; };

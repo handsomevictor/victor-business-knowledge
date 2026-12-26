@@ -195,6 +195,7 @@ input[type="search"] { font: inherit; width: 100%; padding: 8px 14px; border-rad
 .bar { position: absolute; left: 50%; width: min(24px, 64%); transform: translateX(-50%); background: var(--s1); border-radius: 4px 4px 0 0; min-height: 2px; }
 .bar.estimate, .bar.disputed, .legend .key.est { background: repeating-linear-gradient(45deg, var(--s1) 0 4px, color-mix(in srgb, var(--s1) 45%, var(--bg)) 4px 7px); }
 .bar.basis, .legend .key.basis { background: color-mix(in srgb, var(--s1) 38%, var(--bg)); }
+.bar.basis:is(.estimate, .disputed), .legend .key.basis.est { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--s1) 50%, var(--bg)) 0 4px, color-mix(in srgb, var(--s1) 20%, var(--bg)) 4px 7px); }
 .cap { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 12.5px; font-weight: 650; white-space: nowrap; line-height: 1.4; }
 .x { position: absolute; top: calc(100% + 5px); left: 0; right: 0; text-align: center; font-size: 12px; line-height: 1.4; color: var(--text-3); font-variant-numeric: tabular-nums; }
 
@@ -251,3 +252,6 @@ input[type="search"] { font: inherit; width: 100%; padding: 8px 14px; border-rad
 .ego .me { fill: var(--surface-2); stroke: var(--border-strong); }
 .ego .me-t { font-weight: 650; font-size: 15px; }
 .legend .own { background: var(--s1); } .legend .chain { background: var(--s3); } .legend .peer { background: var(--text-3); }
+/* 手机上年份很多时，隔一年写一个标签 */
+.col .x { white-space: nowrap; }
+@media (max-width: 640px) { .many .col:nth-last-child(even) .x { visibility: hidden; } }

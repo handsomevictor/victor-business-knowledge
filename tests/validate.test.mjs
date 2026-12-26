@@ -47,6 +47,7 @@ finds("同一个所有权写了两次", /写了两次/, (d, g, b) => { b.relatio
 finds("owned_by 没有写是否控股", /必须写 controlling/, (d, g, b) => { const r = { ...g.relations[0], type: "owned_by", target: "example-group" }; delete r.controlling; g.relations.shift(); b.relations.push(r); });
 finds("市场份额的品牌不是 Entity", /不是一个 Entity/, (d) => { d.sectors.get("example-sector").facts[0].segment.name = "Nope"; });
 finds("市场份额和 Entity 的文件不同", /它自己的文件写的是 29/, (d, g, b) => { b.facts.push({ ...d.sectors.get("example-sector").facts[0], segment: { dimension: "市场", name: "x" }, value: 29 }); });
+finds("店名有股权的比例", /不能有 share_pct/, (d, g) => { g.relations[0].form = "店名"; });
 finds("不认识的字段", /不认识的字段/, (d, g) => { g.facts[0].valeu = 1; });
 finds("没有所有者", /没有所有者/, (d, g, b) => { g.relations = []; b.listed.is_listed = false; });
 finds("没有中文名称的货币", /货币没有中文名称/, (d, g) => { g.facts[0].unit = "XYZ_million"; });

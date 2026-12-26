@@ -11,7 +11,7 @@ const KEYS = {
   sector: ["id", "status", "order", "name_zh", "name_en", "summary", "scale_metric", "scale_segment", "stages", "listing", "facts"],
   source: ["id", "title", "publisher", "url", "published_on", "type", "note"],
   fact: ["id", "metric", "segment", "value", "unit", "period", "basis", ...EVIDENCE],
-  relation: ["type", "target", "share_pct", "voting_pct", "controlling", "period", ...EVIDENCE],
+  relation: ["type", "target", "share_pct", "voting_pct", "controlling", "form", "period", ...EVIDENCE],
 };
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 const safeDate = (s) => { try { return isDate(s); } catch { return false; } };
@@ -198,6 +198,7 @@ export function validate(db, { today = new Date().toISOString().slice(0, 10) } =
         if (!own) fail(`${what} 不能有 ${k}`); else if (typeof r[k] !== "number" || r[k] <= 0 || r[k] > 100) fail(`${what} 的 ${k} 必须大于 0，并且不超过 100：${r[k]}`);
       }
       if (["owns", "owned_by"].includes(r.type) && typeof r.controlling !== "boolean") fail(`${what} 必须写 controlling（true 或 false）`);
+      if (r.form !== undefined) { if (!own || !filled(r.form)) fail(`${what} 的 form 只用于所有权，并且必须是文字`); else if (r.share_pct !== undefined) fail(`${what} 有 form（不是单独的公司），所以不能有 share_pct`); }
       if (own && r.tier === "estimate" && new Set((r.source_ids ?? []).map((s) => db.sources.get(s)?.publisher)).size < 2) fail(`${what} 是 estimate。所有权需要两个不同发布者的来源`);
     });
   }

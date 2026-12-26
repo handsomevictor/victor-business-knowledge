@@ -61,8 +61,8 @@ class Page {
   dot(x, label, name) { const n = this.cite(x, label, null); return `<a class="dot-on" href="#c${n}" data-cite="c${n}" aria-label="${esc(name)}"></a>`; }
   /* 这一页用到的货币和财年。页面全部生成以后再算，放在第一个数字的前面 */
   abbr() {
-    const xs = this.items.map((t) => t.x), words = xs.flatMap((x) => [x.tier === "undisclosed" ? "" : x.unit, x.period, x.note, x.basis, x.counter?.claim]).join(" "), codes = Object.keys(CURRENCIES).filter((c) => new RegExp(`\\b${c}(?![A-Za-z])`).test(words)), fy = (words.match(/FY\d{4}/g) ?? []).sort((a, b) => periodKey(a) - periodKey(b)).at(-1);
-    const t = codes.map((c) => `${c} 是${CURRENCIES[c]}。`).join("") + (fy ? `FY 是财年（Financial Year）。财年是公司计算收入和利润时用的一年。它不一定从 1 月开始。${fy} 是在 ${fy.slice(2)} 年结束的财年。` : "");
+    const xs = this.items.map((t) => t.x), words = xs.flatMap((x) => [x.tier === "undisclosed" ? "" : x.unit, x.period, x.note, x.basis, x.counter?.claim, ...[...(x.source_ids ?? []), ...(x.counter?.source_ids ?? [])].map((i) => db.sources.get(i).title)]).join(" "), codes = Object.keys(CURRENCIES).filter((c) => new RegExp(`\\b${c}(?![A-Za-z])`).test(words)), fy = (words.match(/FY(\d{4}|\d{2})(?!\d)/g) ?? []).map((x) => ({ x, y: x.length === 4 ? `20${x.slice(2)}` : x.slice(2) })).sort((a, b) => a.y - b.y || a.x.length - b.x.length).at(-1);
+    const t = codes.map((c) => `${c} 是${CURRENCIES[c]}。`).join("") + (fy ? `FY 是财年（Financial Year）。财年是公司计算收入和利润时用的一年。它不一定从 1 月开始。${fy.x} 是在 ${fy.y} 年结束的财年。` : "");
     return t ? `<p class="how abbr">这一页的缩写：${t}</p>` : "";
   }
   link(id, text) { const e = db.entities.get(id); if (e.status === "mention") { this.plain = true; return `<span class="ent">${esc(text ?? e.name_en)}</span>`; } return `<a class="ent" href="${this.up}entities/${id}.html">${esc(text ?? e.name_en)}</a>`; }
@@ -163,7 +163,7 @@ function entityPage(e) {
     const out = r.from === e.id, other = out ? r.to : r.from, R = RELATIONS[r.rel.type], shown = group === "ownership" ? charts.stake(r.rel) : null;
     const label = `${db.entities.get(r.from).name_en} ${R.out} ${db.entities.get(r.to).name_en}`, pct = (k, none) => (typeof r.rel[k] === "number" ? p.ref(r.rel, label, shown, `${r.rel[k]}%`) : none);
     const c = [cell(out ? R.out : R.in), cell(p.link(other)), cell(ENTITY_TYPES[db.entities.get(other).type])];
-    if (group === "ownership") c.push(cell(r.rel.type === "brand_of" ? "不适用" : pct("share_pct", "未公开"), r.rel.share_pct ?? -1), cell(pct("voting_pct", "—"), r.rel.voting_pct ?? -1), cell(r.rel.type === "owns" ? (r.rel.controlling ? "是" : "否") : "不适用"));
+    if (group === "ownership") c.push(cell(r.rel.type === "brand_of" || r.rel.form ? "不适用" : pct("share_pct", "未公开"), r.rel.share_pct ?? -1), cell(pct("voting_pct", "—"), r.rel.voting_pct ?? -1), cell(r.rel.type === "owns" ? (r.rel.controlling ? "是" : "否") : "不适用"));
     c.push(cell(esc(r.rel.period), periodKey(r.rel.period)), cell(p.mark(r.rel, label, shown)));
     return c;
   });
@@ -214,7 +214,7 @@ function sectorPage(s) {
   const p = new Page(s.id, "../"), crumbs = '<a href="../index.html">主页</a>', head = `<h1>${esc(s.name_zh)}<span class="zh">${esc(s.name_en)}</span></h1>`;
   if (!active(s)) return shell({ title: `${s.name_zh} · ${SITE}`, up: "../", crumbs, body: `${head}<p class="lede">${p.rich(s.summary)}</p><p class="stub">这个 Sector 正在准备。现在还没有内容。</p>` });
   /* 规模：先找只算这个行业的数字（例如手表的收入），没有时用整个公司的数字。有数值的在前面 */
-  const latest = (e) => (e.facts ?? []).filter((f) => f.metric === s.scale_metric && (!f.segment || f.segment.name === s.scale_segment)).sort((a, b) => (typeof b.value === "number") - (typeof a.value === "number") || !!b.segment - !!a.segment || periodKey(b.period) - periodKey(a.period))[0];
+  const latest = (e) => (e.facts ?? []).filter((f) => f.metric === s.scale_metric && /^(FY)?\d{4}$/.test(f.period) && (!f.segment || f.segment.name === s.scale_segment)).sort((a, b) => (typeof b.value === "number") - (typeof a.value === "number") || !!b.segment - !!a.segment || periodKey(b.period) - periodKey(a.period))[0];
   const list = s.listing.map((l) => ({ l, e: db.entities.get(l.entity) })), rank = valueRanks(list.filter(({ e }) => full(e)).map(({ e }) => latest(e)).filter(Boolean));
   const why = { rank: "大", exception: "有特色", chain: "重要" }, metric = db.metrics[s.scale_metric], byName = new Map([...db.entities.values()].map((e) => [e.name_en, e.id]));
   const inChain = entities.filter((e) => full(e) && e.value_chain_stages?.[s.id]?.length), steps = (e) => e.value_chain_stages[s.id];
