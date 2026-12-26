@@ -146,6 +146,15 @@ input[type="search"] { font: inherit; width: 100%; padding: 8px 14px; border-rad
 .chain > li + li::before { content: "↓"; position: absolute; top: -34px; left: 50%; line-height: 34px; color: var(--text-3); }
 .chain h3 { margin-top: 0.7em; }
 .chain p { margin-bottom: 0.5em; }
+.ents { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 0; margin: 0 0 0.5em; }
+.ents li { margin: 0; padding: 0 6px; margin-left: -6px; border-radius: 6px; }
+.ents .multi::before, .mark { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; background: var(--s1); transform: rotate(45deg); }
+.mark { margin: 0 4px; }
+.ents .lit { background: var(--accent-weak); }
+.matrix th:first-child, .matrix td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
+.matrix th:first-child { background: var(--surface); }
+/* 矩阵里的圆点。点的区域比圆点大 */
+.dot-on { display: inline-block; width: 30px; height: 30px; margin: -4px 0 -4px -8px; vertical-align: middle; background: radial-gradient(circle, var(--s1) 6.5px, transparent 7.5px); }
 
 @media (max-width: 960px) {
   main { padding: 22px 18px 60px; }

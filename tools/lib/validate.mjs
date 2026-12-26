@@ -8,7 +8,7 @@ const COMMERCIAL = ["company", "group", "brand", "fund"];
 const EVIDENCE = ["source_ids", "verified_on", "tier", "note", "author", "counter"];
 const KEYS = {
   entity: ["id", "status", "name_en", "name_zh", "aliases", "type", "sectors", "value_chain_stages", "hq", "founded", "listed", ...Object.keys(TEXT_FIELDS), "facts", "relations"],
-  sector: ["id", "status", "order", "name_zh", "name_en", "summary", "scale_metric", "stages", "listing", "facts"],
+  sector: ["id", "status", "order", "name_zh", "name_en", "summary", "scale_metric", "scale_segment", "stages", "listing", "facts"],
   source: ["id", "title", "publisher", "url", "published_on", "type", "note"],
   fact: ["id", "metric", "segment", "value", "unit", "period", "basis", ...EVIDENCE],
   relation: ["type", "target", "share_pct", "voting_pct", "controlling", "period", ...EVIDENCE],
@@ -127,6 +127,11 @@ export function validate(db, { today = new Date().toISOString().slice(0, 10) } =
       if (listed.has(l?.entity)) fail(`入选清单里的 ${l.entity} 重复`); listed.add(l?.entity);
     }
     facts(s.facts, id);
+    /* 品牌和集团的份额写在 Sector 里。名称必须是一个 Entity，数值必须和那个 Entity 自己的文件相同 */
+    for (const f of s.facts ?? []) if (f?.metric === "market_share" && ["品牌", "集团"].includes(f.segment?.dimension)) {
+      const e = [...db.entities.values()].find((x) => x.name_en === f.segment.name); if (!e) { fail(`市场份额里的 ${f.segment.name} 不是一个 Entity 的 name_en`); continue; }
+      for (const o of e.facts ?? []) if (o?.metric === "market_share" && o.segment?.dimension === "市场" && String(o.period) === String(f.period) && o.value !== f.value) fail(`${f.segment.name} ${f.period} 的市场份额是 ${f.value}，但是它自己的文件写的是 ${o.value}`);
+    }
     if (s.status === "active") {
       if (!st.length) fail("active 的 Sector 必须有 stages");
       if (!db.metrics[s.scale_metric]) fail(`scale_metric ${s.scale_metric} 不在 data/metrics.yaml 里`);

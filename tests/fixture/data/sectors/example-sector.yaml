@@ -13,4 +13,10 @@ listing:
   - { entity: example-brand, reason: exception }
   - { entity: example-maker, reason: chain }
 facts:
+  - { metric: market_share, segment: { dimension: 品牌, name: Example Brand }, value: 30, unit: percent, period: 2024, source_ids: [example-news-a], verified_on: 2025-12-01, tier: estimate, author: Example Analysts, note: 这是估计值。 }
+  - { metric: market_share, segment: { dimension: 品牌, name: Example Maker }, value: 12, unit: percent, period: 2024, source_ids: [example-news-a], verified_on: 2025-12-01, tier: disputed, author: Example Analysts, note: 这是估计值。, counter: { party: Example Maker, claim: 公司说这个数字不对。, source_ids: [example-report] } }
+  - { metric: market_share, segment: { dimension: 品牌, name: Example Brand }, value: 28, unit: percent, period: 2023, source_ids: [example-news-a], verified_on: 2025-12-01, tier: estimate, author: Example Analysts, note: 这是估计值。 }
+  - { metric: market_share, segment: { dimension: 品牌, name: Example Maker }, value: 13, unit: percent, period: 2023, source_ids: [example-news-a], verified_on: 2025-12-01, tier: estimate, author: Example Analysts, note: 这是估计值。 }
+  - { metric: export_value, value: 1100, unit: CHF_million, period: 2022, source_ids: [example-report], verified_on: 2025-12-01, tier: official }
+  - { metric: export_value, value: 1200, unit: CHF_million, period: 2023, source_ids: [example-report], verified_on: 2025-12-01, tier: official }
   - { id: size, metric: export_value, value: 1234, unit: CHF_million, period: 2024, source_ids: [example-report], verified_on: 2025-12-01, tier: official }

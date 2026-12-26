@@ -57,6 +57,8 @@ class Page {
   mark(x, label, shown) { const n = this.cite(x, label, shown); return `<a class="cite" href="#c${n}" data-cite="c${n}" aria-label="看来源">来源</a>${this.tag(x)}`; }
   /* 一个可以点击的数字，点击以后看到来源 */
   ref(x, label, shown, text) { const n = this.cite(x, label, shown); return `<a class="fact" href="#c${n}" data-cite="c${n}">${esc(text)}</a>`; }
+  /* 矩阵里的圆点：表示“有”，点击以后看到来源 */
+  dot(x, label, name) { const n = this.cite(x, label, null); return `<a class="dot-on" href="#c${n}" data-cite="c${n}" aria-label="${esc(name)}"></a>`; }
   /* 这一页用到的货币和财年。页面全部生成以后再算，放在第一个数字的前面 */
   abbr() {
     const xs = this.items.map((t) => t.x), words = xs.flatMap((x) => [x.tier === "undisclosed" ? "" : x.unit, x.period, x.note, x.basis, x.counter?.claim]).join(" "), codes = Object.keys(CURRENCIES).filter((c) => new RegExp(`\\b${c}(?![A-Za-z])`).test(words)), fy = (words.match(/FY\d{4}/g) ?? []).sort((a, b) => periodKey(a) - periodKey(b)).at(-1);
@@ -129,6 +131,9 @@ const bilingual = (e) => `${esc(e.name_en)}${e.name_zh ? `<span class="zh">${esc
 const section = (title, how, html) => (html ? `<section><h2>${title}</h2><p class="how">${how}</p>${html}</section>` : "");
 const cell = (html, sort) => `<td${sort === undefined ? "" : ` data-v="${esc(sort)}"`}>${html}</td>`;
 const table = (heads, rows, { filter = rows.length > 8 } = {}) => (rows.length ? `<div class="data-table">${filter ? '<input class="filter" type="search" placeholder="筛选这张表" aria-label="筛选这张表">' : ""}<div class="table-wrap"><table><thead><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.join("")}</tr>`).join("")}</tbody></table></div></div>` : "");
+
+/* 列很多的表：左右滑动时，第一列不动 */
+const matrix = (heads, rows) => (rows.length ? `<div class="matrix">${table(heads, rows)}</div>` : "");
 
 /* ---------- Entity 页 ---------- */
 function entityPage(e) {
@@ -208,13 +213,19 @@ function rivals(p, e) {
 function sectorPage(s) {
   const p = new Page(s.id, "../"), crumbs = '<a href="../index.html">主页</a>', head = `<h1>${esc(s.name_zh)}<span class="zh">${esc(s.name_en)}</span></h1>`;
   if (!active(s)) return shell({ title: `${s.name_zh} · ${SITE}`, up: "../", crumbs, body: `${head}<p class="lede">${p.rich(s.summary)}</p><p class="stub">这个 Sector 正在准备。现在还没有内容。</p>` });
-  const latest = (e) => (e.facts ?? []).filter((f) => f.metric === s.scale_metric && !f.segment).sort((a, b) => periodKey(b.period) - periodKey(a.period))[0];
+  /* 规模：先找只算这个行业的数字（例如手表的收入），没有时用整个公司的数字。有数值的在前面 */
+  const latest = (e) => (e.facts ?? []).filter((f) => f.metric === s.scale_metric && (!f.segment || f.segment.name === s.scale_segment)).sort((a, b) => (typeof b.value === "number") - (typeof a.value === "number") || !!b.segment - !!a.segment || periodKey(b.period) - periodKey(a.period))[0];
   const list = s.listing.map((l) => ({ l, e: db.entities.get(l.entity) })), rank = valueRanks(list.filter(({ e }) => full(e)).map(({ e }) => latest(e)).filter(Boolean));
-  const why = { rank: "按指标入选", exception: "有名的例外", chain: "价值链的重要环节" };
+  const why = { rank: "大", exception: "有特色", chain: "重要" }, metric = db.metrics[s.scale_metric], byName = new Map([...db.entities.values()].map((e) => [e.name_en, e.id]));
+  const inChain = entities.filter((e) => full(e) && e.value_chain_stages?.[s.id]?.length), steps = (e) => e.value_chain_stages[s.id];
+  const shares = (s.facts ?? []).filter((f) => f.metric === "market_share"), others = (s.facts ?? []).filter((f) => f.unit !== "text");
   const body = `${head}${reviewed.get(`sector/${s.id}`) ? "" : draft}${ABBR}<div class="intro">${p.rich(db.content.get(s.id), false)}</div>`
-    + section("价值链", "从上到下是从上游到下游。上游的公司卖东西给下游的公司。", `<ol class="chain">${s.stages.map((g) => `<li><h3>${esc(g.name_zh)}<span class="zh">${esc(g.name_en)}</span></h3><p>${p.rich(g.description)}</p><p class="ents">${entities.filter((e) => full(e) && e.value_chain_stages?.[s.id]?.includes(g.id)).map((e) => p.link(e.id)).join("，") || '<span class="muted">待补充</span>'}</p></li>`).join("")}</ol>`)
-    + section("收录的公司", `这张表列出这个 Sector 收录的公司。规模的指标是${esc(db.metrics[s.scale_metric].name_zh)}：${esc(db.metrics[s.scale_metric].definition)}`, table(["名称", "中文名", "类型", "为什么收录", db.metrics[s.scale_metric].name_zh], list.map(({ l, e }) => { const f = full(e) && latest(e); return [cell(p.link(e.id), e.name_en), cell(esc(e.name_zh ?? "")), cell(ENTITY_TYPES[e.type]), cell(why[l.reason]), cell(f ? p.value(f, { period: true }) : '<span class="muted">待补充</span>', f ? rank.get(f) : -1)]; }), { filter: true }))
-    + section("行业的数字", "每一行是这个行业的一个指标在一个时间的值。点击数字可以看来源。", factTable(p, (s.facts ?? []).filter((f) => f.unit !== "text")))
+    + section("市场份额", "市场份额是一个品牌或集团的销售额占整个市场的比例。柱子越长，份额越大。点击数字可以看这个估计的作者，以及有没有人反对它。这里只列出有公开报道的主要品牌和集团。", charts.structure(p, shares, db.metrics, "market_share", (n) => (byName.has(n) ? p.link(byName.get(n)) : esc(n))))
+    + section("行业的走势", "一根柱子是一年。用它看这个数字是在上升还是在下降。点击柱子可以看这一年的来源。", charts.trend(p, s.facts ?? [], db.metrics))
+    + section("价值链", "从上到下是从上游到下游。上游的公司卖东西给下游的公司。" + (inChain.some((e) => steps(e).length > 1) ? '名称前面有 <span class="mark" aria-hidden="true"></span> 标记的公司参加两个或更多的环节，这叫作垂直整合。鼠标移到它的名称上，它在其他环节里的名称也会变亮。下一张表也写出它参加的每个环节。' : ""), charts.chain(p, s, inChain))
+    + section("公司和环节", "这张表和上面的图用同样的数据。一行是一个公司，一列是价值链的一个环节。圆点表示这个公司参加这个环节。一行里的圆点越多，这个公司自己做的环节越多。点击圆点可以看来源。", matrix(["公司", ...s.stages.map((g) => esc(g.name_zh)), "环节的数量"], [...inChain].sort((a, b) => steps(b).length - steps(a).length || a.name_en.localeCompare(b.name_en)).map((e) => [cell(p.link(e.id), e.name_en), ...s.stages.map((g) => (steps(e).includes(g.id) ? cell(p.dot(e.business, `${e.name_en}：${TEXT_FIELDS.business}`, `${e.name_en} 参加${g.name_zh}`), 1) : cell("", 0))), cell(p.ref(e.business, `${e.name_en}：${TEXT_FIELDS.business}`, null, String(steps(e).length)), steps(e).length)])))
+    + section("收录的公司", `这个网站不收录全部的公司。一个公司满足一个条件才会收录。“大”：它在这个行业的主要指标上排在最前面。“重要”：收录的几家公司依靠它，或者由它控制。“有特色”：它代表一种别的公司没有的情况。最后一列是最近一年的${esc(metric.name_zh)}，也就是${esc(metric.definition)}${s.scale_segment ? `有的公司还有别的业务。写着“${esc(s.scale_segment)}”的数字只算${esc(s.scale_segment)}，其他的数字是整个公司的。` : ""}不同的货币不能直接比较。`, table(["名称", "中文名", "类型", "为什么收录", esc(metric.name_zh)], list.map(({ l, e }) => { const f = full(e) && latest(e); return [cell(p.link(e.id), e.name_en), cell(esc(e.name_zh ?? "")), cell(ENTITY_TYPES[e.type]), cell(why[l.reason]), cell(f ? p.value(f, { period: true }) + (f.segment ? ` <span class="period">${esc(f.segment.name)}</span>` : "") : `<span class="muted">${full(e) ? "不适用" : "待补充"}</span>`, f ? rank.get(f) : -1)]; }), { filter: true }))
+    + section("行业的数字", "每一行是这个行业的一个指标在一个时间的值。点击数字可以看来源。", others.length ? `<details class="more"><summary>打开表格（${others.length} 行）</summary>${factTable(p, others)}</details>` : "")
     + statements(p, s.facts) + p.verified() + p.sources();
   return shell({ title: `${s.name_zh} · ${SITE}`, up: "../", crumbs, body: body.replace(ABBR, () => p.abbr()) });
 }

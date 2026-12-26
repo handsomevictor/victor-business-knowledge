@@ -127,13 +127,17 @@ order: 1
 name_zh: 手表
 name_en: Watches
 summary: 一句说明。
-scale_metric: retail_value
+scale_metric: revenue      # 公司表格最后一列的指标
+scale_segment: 手表        # 可以不写。先用这个分类的数字，没有时用整个公司的数字
 stages:                    # 从上游到下游
   - { id: movements, name_zh: 机芯, name_en: Movements, description: 一句说明。 }
-listing:                   # reason: rank（按指标）, exception（有名的例外）, chain（价值链）
+listing:                   # reason: rank（大）, exception（有特色）, chain（价值链里重要）
   - { entity: example-group, reason: rank }
 facts: []
 ```
+
+- 品牌和集团的市场份额写在 Sector 的 `facts` 里：`segment: { dimension: 品牌, name: Example Brand }`，或者 `dimension: 集团`。名称是一个 Entity 的 `name_en`。那个 Entity 自己的文件也写了同一年的份额时，两个数值必须相同。
+- 市场份额图，走势图，价值链图，"公司和环节"的矩阵都自动生成。矩阵的来源是公司的 `business`。
 
 ```yaml
 id: example-report

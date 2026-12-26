@@ -59,6 +59,12 @@
     t.prepend(row); t.classList.add("js"); pick(0);
   });
 
+  /* 价值链图：移到一个公司上，它在其他环节里的名称也变亮 */
+  $(".chain").forEach((c) => {
+    const all = $("[data-ent]", c), lit = (id) => all.forEach((x) => x.classList.toggle("lit", !!id && x.dataset.ent === id)), at = (e) => lit(e.target.closest("[data-ent].multi")?.dataset.ent);
+    c.addEventListener("pointerover", at); c.addEventListener("focusin", at); c.addEventListener("pointerleave", () => lit()); c.addEventListener("focusout", () => lit());
+  });
+
   /* 关系图：宽的屏幕上两边都有，窄的屏幕上全部在右边 */
   const NS = "http://www.w3.org/2000/svg", el = (n, at, text) => { const e = document.createElementNS(NS, n); for (const k in at) e.setAttribute(k, at[k]); if (text) e.textContent = text; return e; };
   const KIND = { own: "所有权", chain: "上游和下游", peer: "同一个环节" };

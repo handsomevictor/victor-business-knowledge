@@ -50,7 +50,7 @@ export function trend(page, facts, metrics) {
 }
 
 /* 结构图：一个总数分成几类。最近一年是彩色，前一年是灰色 */
-export function structure(page, facts, metrics, only) {
+export function structure(page, facts, metrics, only, label = esc) {
   const groups = new Map();
   for (const f of facts) if (f.segment && f.unit !== "text" && f.value !== null && f.value !== undefined && (!only || f.metric === only)) { const k = `${f.metric}|${f.segment.dimension}`; (groups.get(k) ?? groups.set(k, []).get(k)).push(f); }
   const panels = [];
@@ -65,7 +65,7 @@ export function structure(page, facts, metrics, only) {
     };
     const share = (f) => (whole ? `${Math.round((full(f) / sum) * 1000) / 10}%` : "");
     const m = metrics[cur[0].metric].name_zh, title = `${m}，按${cur[0].segment.dimension}`;
-    panels.push({ title, html: `<figure class="chart"><p class="legend"><span class="li"><span class="key now"></span>${esc(now)}</span>${old.size ? `<span class="li"><span class="key before"></span>${esc(before)}</span>` : ""}</p><div class="hbars">${cur.map((f) => `<div class="hrow"><div class="hname">${esc(f.segment.name)}<span class="hval">${page.value(f)}${whole ? `<span class="share">${page.ref(f, page.factLabel(f), page.raw(f), share(f))}</span>` : ""}</span></div>${bar(f, "now", share(f))}${old.has(f.segment.name) ? bar(old.get(f.segment.name), "before") : ""}</div>`).join("")}</div><figcaption>${whole ? "百分比由本网站用这些数字算出。" : ""}${cur.length > 1 && old.size ? "灰色是前一年，用来比较。" : ""}</figcaption></figure>` });
+    panels.push({ title, html: `<figure class="chart"><p class="legend"><span class="li"><span class="key now"></span>${esc(now)}</span>${old.size ? `<span class="li"><span class="key before"></span>${esc(before)}</span>` : ""}</p><div class="hbars">${cur.map((f) => `<div class="hrow"><div class="hname"><span>${label(f.segment.name)}</span><span class="hval">${page.value(f)}${whole ? `<span class="share">${page.ref(f, page.factLabel(f), page.raw(f), share(f))}</span>` : ""}</span></div>${bar(f, "now", share(f))}${old.has(f.segment.name) ? bar(old.get(f.segment.name), "before") : ""}</div>`).join("")}</div><figcaption>${whole ? "百分比由本网站用这些数字算出。" : ""}${cur.length > 1 && old.size ? "灰色是前一年，用来比较。" : ""}</figcaption></figure>` });
   }
   return panels.length ? tabs("结构", panels) : "";
 }
@@ -93,6 +93,12 @@ export function tree(page, db, self, edges) {
 /* 价值链里的位置：全部环节从上到下，它参加的环节有标记 */
 export function position(page, sector, stages) {
   return `<ol class="steps">${sector.stages.map((g) => { const on = stages.includes(g.id); return `<li class="${on ? "on" : ""}"><span class="dot"></span><span><b>${esc(g.name_zh)}</b><span class="zh">${esc(g.name_en)}</span>${on ? '<span class="here">参加这个环节</span>' : ""}</span></li>`; }).join("")}</ol>`;
+}
+
+/* 价值链图：每个环节一行，从上游到下游。参加几个环节的公司有同一个标记 */
+export function chain(page, sector, list) {
+  const at = (e) => e.value_chain_stages?.[sector.id] ?? [];
+  return `<ol class="chain">${sector.stages.map((g) => { const on = list.filter((e) => at(e).includes(g.id)); return `<li><h3>${esc(g.name_zh)}<span class="zh">${esc(g.name_en)}</span></h3><p>${page.rich(g.description)}</p>${on.length ? `<ul class="ents">${on.map((e) => `<li data-ent="${e.id}"${at(e).length > 1 ? ' class="multi"' : ""}>${page.link(e.id)}</li>`).join("")}</ul>` : '<p class="muted">待补充</p>'}</li>`; }).join("")}</ol>`;
 }
 
 /* 地图：陆地的轮廓，总部的点，各地区的收入。只有轮廓，没有国界 */

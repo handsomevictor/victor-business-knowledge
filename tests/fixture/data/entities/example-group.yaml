@@ -4,7 +4,7 @@ name_zh: 示例集团
 aliases: [ExG]
 type: group
 sectors: [example-sector]
-value_chain_stages: { example-sector: [brands] }
+value_chain_stages: { example-sector: [parts, brands] }
 hq: { country: CH, city: Example City, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
 founded: { year: 1900, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
 listed: { is_listed: true, exchange: EXAMPLE, ticker: EXG, period: FY2024, source_ids: [example-report], verified_on: 2025-12-02, tier: official }
