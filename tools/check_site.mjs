@@ -1,5 +1,6 @@
 // 用真实的浏览器检查生成的网站：脚本错误，第三方请求，坏链接，页面宽度，单列，固定的文字，来源弹窗，搜索，关闭 JavaScript。
-// 用法：node tools/check_site.mjs [--shots tmp/shots]。检查测试网站时加 SITE_DIR=tmp/fixture
+// 用法：node tools/check_site.mjs [页面…] [--shots tmp/shots]。不写页面时检查全部，例如只检查一页：entities/rolex.html
+// 检查测试网站时加 SITE_DIR=tmp/fixture。默认一次打开一页，需要更快时加 JOBS=3
 // 浏览器：优先用 CHROME_PATH，没有时用本机 Playwright 已经下载的 Chromium。这个脚本不下载任何东西。
 import fs from "node:fs";
 import os from "node:os";
@@ -7,15 +8,19 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { serve } from "./preview.mjs";
 
-const DIR = path.resolve(process.env.SITE_DIR || "site"), at = process.argv.indexOf("--shots"), shots = at > 0 ? process.argv[at + 1] : null;
+/* 机器资源的红线（见 CLAUDE.md）：在有限制工具的机器上，没有从它运行就拒绝 */
+if (!process.env.LITE && fs.existsSync("internal/tools/lite.sh")) { console.error("不能直接运行。用：sh internal/tools/lite.sh node tools/check_site.mjs …"); process.exit(1); }
+
+const DIR = path.resolve(process.env.SITE_DIR || "site"), at = process.argv.indexOf("--shots"), shots = at > 0 ? process.argv[at + 1] : null, only = process.argv.slice(2).filter((a, i, l) => a.endsWith(".html") && l[i - 1] !== "--shots");
 if (shots) fs.mkdirSync(shots, { recursive: true });
 function browser() {
   const base = path.join(os.homedir(), ".cache/ms-playwright"), dirs = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => b.split("-")[1] - a.split("-")[1]) : [];
   for (const p of [process.env.CHROME_PATH, chromium.executablePath(), ...dirs.flatMap((d) => ["chrome-linux-arm64", "chrome-linux64", "chrome-linux"].map((x) => path.join(base, d, x, "chrome")))]) if (p && fs.existsSync(p)) return p;
   console.error("找不到 Chromium。用 CHROME_PATH 指定它的位置。"); process.exit(1);
 }
-const pages = fs.readdirSync(DIR, { recursive: true }).filter((f) => f.endsWith(".html")).sort();
-const srv = await serve(0), base = `http://127.0.0.1:${srv.address().port}/`, br = await chromium.launch({ executablePath: browser() });
+const pages = fs.readdirSync(DIR, { recursive: true }).filter((f) => f.endsWith(".html") && (!only.length || only.includes(f))).sort();
+if (!pages.length) { console.error("没有找到要检查的页面"); process.exit(1); }
+const srv = await serve(0), base = `http://127.0.0.1:${srv.address().port}/`, br = await chromium.launch({ executablePath: browser(), args: ["--disable-gpu", "--renderer-process-limit=2"] });
 let bad = 0;
 const fail = (p, m) => { bad++; console.log(`FAIL ${p}: ${m}`); };
 
@@ -82,7 +87,7 @@ async function check(p) {
   await c2.close();
 }
 const todo = [...pages];
-await Promise.all([1, 2, 3].map(async () => { while (todo.length) { const p = todo.shift(); await check(p).catch((e) => fail(p, e.message.slice(0, 200))); } }));
+await Promise.all(Array.from({ length: Number(process.env.JOBS) || 1 }, async () => { while (todo.length) { const p = todo.shift(); await check(p).catch((e) => fail(p, e.message.slice(0, 200))); } }));
 await br.close(); srv.close();
 console.log(`检查了 ${pages.length} 页，${bad} 个问题`);
 process.exit(bad ? 1 : 0);
