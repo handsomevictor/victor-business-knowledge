@@ -118,7 +118,8 @@ export const fullValue = (f) => f.value * (MULT[f.unit.split("_")[1]] ?? 1);
 /* 排序用的数字：一段时间结束的日期。财年结束的月份每个公司不同，这里用年中代表它 */
 export function periodKey(p) {
   const s = String(p), y = +/\d{4}/.exec(s)?.[0] * 10000, m = /^\d{4}-(\d{2})(?:-(\d{2}))?$/.exec(s), part = /^\d{4}-([HQ])(\d)$/.exec(s);
-  if (s.startsWith("FY")) return y + 630;
+  /* 财年结束的月份不同，所以用年中。上半年在这以前的半年结束 */
+  if (s.startsWith("FY")) return s.endsWith("-H1") ? y - 10000 + 1231 : y + 630;
   if (m) return y + +m[1] * 100 + +(m[2] ?? 31);
   if (part) return y + +part[2] * (part[1] === "H" ? 6 : 3) * 100 + 31;
   return y + 1231;

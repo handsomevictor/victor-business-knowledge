@@ -7,7 +7,7 @@
   --border-strong: #cfcabb;
   --text: #141413;
   --text-2: #4a4944;
-  --text-3: #7f7c73;
+  --text-3: #6a675f;
   --link: #2c6497;
   --accent: #d97757;          /* 强调色 */
   --accent-ink: #b5532f;
@@ -30,7 +30,7 @@
   --border-strong: #4a473f;
   --text: #ece9e0;
   --text-2: #c4c0b4;
-  --text-3: #8f8b80;
+  --text-3: #98948a;
   --link: #8db8e0;
   --accent: #e0896b;
   --accent-ink: #eea184;
@@ -244,6 +244,7 @@ input[type="search"] { font: inherit; width: 100%; padding: 8px 14px; border-rad
 
 .ego svg { display: block; width: 100%; height: auto; }
 .ego text { fill: var(--text); font-size: 14px; }
+.ego g.node text { fill: var(--text-3); }
 .ego a:hover text { fill: var(--link); text-decoration: underline; }
 .ego .g-title { fill: var(--text-3); font-size: 12.5px; }
 .ego path { fill: none; stroke-width: 1.5; opacity: 0.55; }
@@ -254,4 +255,7 @@ input[type="search"] { font: inherit; width: 100%; padding: 8px 14px; border-rad
 .legend .own { background: var(--s1); } .legend .chain { background: var(--s3); } .legend .peer { background: var(--text-3); }
 /* 手机上年份很多时，隔一年写一个标签 */
 .col .x { white-space: nowrap; }
-@media (max-width: 640px) { .many .col:nth-last-child(even) .x { visibility: hidden; } }
+@media (max-width: 640px) {
+  .many .col:nth-last-child(even) .x { visibility: hidden; }
+  .many .col:nth-last-child(2) .cap { bottom: calc(100% + 17px); } /* 最后两年都有数字时，不重叠 */
+}

@@ -1,14 +1,20 @@
 # 指标的清单。Fact 的 metric 必须在这里。scale: true 表示它可以说明一个公司的规模。
 revenue: { name_zh: 收入, definition: 公司在一个财年里卖出产品和服务得到的钱。, scale: true }
 operating_profit: { name_zh: 营业利润, definition: 收入减去经营的成本以后剩下的钱。利息和税还没有减去。 }
+adjusted_operating_profit: { name_zh: 调整后营业利润, definition: 公司自己计算的营业利润。它通常不算一次性的项目。每个公司的计算方法可能不同。 }
 net_profit: { name_zh: 净利润, definition: 减去全部成本、利息和税以后剩下的钱。 }
+gross_margin: { name_zh: 毛利率, definition: 收入减去商品的成本以后，剩下的钱占收入的比例。 }
+revenue_share: { name_zh: 占收入的比例, definition: 一个品牌或一种产品的销售额占收入的比例。 }
 retail_value: { name_zh: 零售额, definition: 按最终卖给消费者的价格计算的销售额。它通常比品牌自己的收入高。, scale: true }
 production_volume: { name_zh: 产量, definition: 一年里生产的手表或零件的数量。, scale: true }
+units_sold: { name_zh: 销售数量, definition: 一年里卖出的产品的数量。, scale: true }
 market_share: { name_zh: 市场份额, definition: 一个公司或品牌的销售额占整个市场的比例。, scale: true }
 transaction_volume: { name_zh: 成交额, definition: 平台或拍卖行一年里成交的总金额。, scale: true }
 store_count: { name_zh: 门店数量, definition: 门店的总数。, scale: true }
 employees: { name_zh: 员工数量, definition: 员工的总数。, scale: true }
 export_value: { name_zh: 出口额, definition: 一个国家出口的产品的总金额，按出口的价格计算。 }
 export_volume: { name_zh: 出口数量, definition: 一个国家出口的产品的数量。 }
+grants: { name_zh: 资助金额, definition: 一个基金会在一个财年里决定给个人和机构的钱。, scale: true }
+shareholding: { name_zh: 持股比例, definition: 一个股东拥有的股份占全部股份的比例。 }
 ownership: { name_zh: 所有者, definition: 谁拥有这个公司。 }
 statement: { name_zh: 陈述, definition: 一个用文字写的事实。 }

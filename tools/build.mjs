@@ -62,7 +62,7 @@ class Page {
   /* 这一页用到的货币和财年。页面全部生成以后再算，放在第一个数字的前面 */
   abbr() {
     const xs = this.items.map((t) => t.x), words = xs.flatMap((x) => [x.tier === "undisclosed" ? "" : x.unit, x.period, x.note, x.basis, x.counter?.claim, ...[...(x.source_ids ?? []), ...(x.counter?.source_ids ?? [])].map((i) => db.sources.get(i).title)]).join(" "), codes = Object.keys(CURRENCIES).filter((c) => new RegExp(`\\b${c}(?![A-Za-z])`).test(words)), fy = (words.match(/FY(\d{4}|\d{2})(?!\d)/g) ?? []).map((x) => ({ x, y: x.length === 4 ? `20${x.slice(2)}` : x.slice(2) })).sort((a, b) => a.y - b.y || a.x.length - b.x.length).at(-1);
-    const t = codes.map((c) => `${c} 是${CURRENCIES[c]}。`).join("") + (fy ? `FY 是财年（Financial Year）。财年是公司计算收入和利润时用的一年。它不一定从 1 月开始。${fy.x} 是在 ${fy.y} 年结束的财年。` : "");
+    const t = codes.map((c) => `${c} 是${CURRENCIES[c]}。`).join("") + (fy ? `FY 是财年（Financial Year）。财年是公司计算收入和利润时用的一年。它不一定从 1 月开始。${fy.x} 是在 ${fy.y} 年结束的财年。` : "") + (/\bH1\b/.test(words) ? "H1 是上半年（First Half），也就是一年或一个财年的前六个月。" : "");
     return t ? `<p class="how abbr">这一页的缩写：${t}</p>` : "";
   }
   link(id, text) { const e = db.entities.get(id); if (e.status === "mention") { this.plain = true; return `<span class="ent">${esc(text ?? e.name_en)}</span>`; } return `<a class="ent" href="${this.up}entities/${id}.html">${esc(text ?? e.name_en)}</a>`; }
@@ -158,7 +158,7 @@ function entityPage(e) {
   }
   const tree = charts.tree(p, db, e.id, owning), ego = charts.graph(e.name_en, neighbours(e)), plain = "没有链接的名称是没有入选的公司：这个网站只给大的、重要的或者有特色的公司写页面。";
   body += section("控股树", "这张图从上到下是从所有者到它拥有的公司和品牌。百分比是股权，也就是拥有的股份的比例。控股是说所有者能控制它拥有的公司。能不能控制要看投票权，也就是在股东大会上投票的比例，不只看股权。少数股份是说所有者有一部分股份，但是不能控制这个公司。点击一组的名称可以展开或折叠。" + (p.plain ? plain : ""), tree);
-  body += section("关系图", "中间是这个公司。周围是和它有直接关系的公司。线的颜色表示关系的种类。点击名称可以打开那个公司的页面。" + (!tree && neighbours(e).some((g) => g.nodes.some((n) => !n.h)) ? plain : ""), ego);
+  body += section("关系图", "中间是这个公司。周围是和它有直接关系的公司。线的颜色表示关系的种类。" + (neighbours(e).some((g) => g.nodes.some((n) => !n.h)) ? "有页面的公司可以点击名称打开。灰色的名称是没有入选的公司，没有页面。" : "点击名称可以打开那个公司的页面。"), ego);
   const rows = (group) => relations.filter((r) => RELATIONS[r.rel.type].group === group && (r.from === e.id || r.to === e.id)).map((r) => {
     const out = r.from === e.id, other = out ? r.to : r.from, R = RELATIONS[r.rel.type], shown = group === "ownership" ? charts.stake(r.rel) : null;
     const label = `${db.entities.get(r.from).name_en} ${R.out} ${db.entities.get(r.to).name_en}`, pct = (k, none) => (typeof r.rel[k] === "number" ? p.ref(r.rel, label, shown, `${r.rel[k]}%`) : none);
@@ -167,8 +167,8 @@ function entityPage(e) {
     c.push(cell(esc(r.rel.period), periodKey(r.rel.period)), cell(p.mark(r.rel, label, shown)));
     return c;
   });
-  body += section("所有权", "这张表说明谁拥有它，以及它拥有谁。股权是拥有的股份的比例。投票权是在股东大会上投票的比例。两个比例可以不同。控股是说所有者能控制它拥有的公司。来源没有单独写投票权时，显示一条横线。", table(["关系", "对方", "类型", "股权", "投票权", "是否控股", "数据的时间", "来源"], rows("ownership")));
-  body += section("上游和下游", "这张表列出合作的关系。上游卖东西给它。下游从它买东西，或者替它销售。" + (relations.some((r) => r.rel.type === "licenses" && (r.from === e.id || r.to === e.id)) ? "授权是品牌的所有者同意别的公司用这个品牌做产品。" : ""), table(["关系", "对方", "类型", "数据的时间", "来源"], rows("chain")));
+  body += section("所有权", "这张表说明谁拥有它，以及它拥有谁。股权是拥有的股份的比例。投票权是在股东大会上投票的比例。两个比例可以不同。控股是说所有者能控制它拥有的公司。来源没有单独写投票权时，显示一条横线。" + (relations.some((r) => r.rel.form && r.from === e.id) ? "只是一个店名，不是单独的公司时，股权写“不适用”。" : "") + ((e.facts ?? []).some((f) => f.metric === "shareholding") ? "主要的股东写在“其他事实”里。" : ""), table(["关系", "对方", "类型", "股权", "投票权", "是否控股", "数据的时间", "来源"], rows("ownership")));
+  body += section("上游和下游", "这张表列出合作的关系。上游卖东西给它。下游从它买东西，或者替它销售。" + (relations.some((r) => ["retails", "distributes"].includes(r.rel.type) && (r.from === e.id || r.to === e.id)) ? "所以品牌是零售商和分销商的上游。" : "") + (relations.some((r) => r.rel.type === "licenses" && (r.from === e.id || r.to === e.id)) ? "授权是品牌的所有者同意别的公司用这个品牌做产品。" : ""), table(["关系", "对方", "类型", "数据的时间", "来源"], rows("chain")));
   if (full(e)) {
     body += rivals(p, e);
     const nums = (e.facts ?? []).filter((f) => f.unit !== "text");

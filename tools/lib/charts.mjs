@@ -46,7 +46,7 @@ export function trend(page, facts, metrics) {
     const guess = (old) => (s.some((x) => !!x.f.basis === old && x.f.tier !== "official") ? " est" : ""), hatch = (text) => (basis.length ? `<span class="li">${esc(`有斜线的柱子是${text}`)}</span>` : li(" est", text));
     const keys = [basis.length ? li(guess(false), "同一个口径") + li(` basis${guess(true)}`, basis.join("；")) : (est || dis) && s.some((x) => x.f.tier === "official") ? li("", "官方") : "", est ? hatch(`估计。作者：${est}`) : "", dis ? hatch(`有争议的估计。作者：${dis}`) : ""].join("");
     const legend = keys ? `<p class="legend">${keys}</p>` : "";
-    return { title, html: `<figure class="chart">${legend}<div class="plot-wrap"><div class="plot">${axis}<div class="cols${years.length > 8 ? " many" : ""}">${cols}</div></div></div><figcaption>单位：${unit === "percent" ? "百分比" : unit === "count" ? "数量" : esc(unit)}。${fy ? "FY26 是 FY2026 的简写。" : ""}${missing.length ? "没有柱子的年份没有找到数据。" : ""}</figcaption></figure>` };
+    return { title, html: `<figure class="chart">${legend}<div class="plot-wrap"><div class="plot">${axis}<div class="cols${years.length > 8 ? " many" : ""}">${cols}</div></div></div><figcaption>单位：${unit === "percent" ? "百分比" : unit === "count" ? "数量" : esc(unit)}。${fy ? `FY${String(years.at(-1)).slice(2)} 是 FY${years.at(-1)} 的简写。` : ""}${missing.length ? "没有柱子的年份没有找到数据。" : ""}</figcaption></figure>` };
   });
   return panels.length ? tabs("走势", panels) : "";
 }
@@ -66,8 +66,9 @@ export function structure(page, facts, metrics, only, label = esc) {
       return `<a class="hbar ${cls}" href="#c${n}" data-cite="c${n}"${tip(label + (share ? `，占 ${share}` : ""), `${f.segment.name}，${f.period}`, f.tier)} aria-label="${esc(`${f.segment.name}，${f.period}：${label}`)}"><span style="margin-left:${pct(left)};width:${pct(w)}" class="${v < 0 ? "neg" : ""}"></span></a>`;
     };
     const share = (f) => (whole ? `${Math.round((full(f) / sum) * 1000) / 10}%` : "");
+    const total = facts.find((f) => f.metric === cur[0].metric && !f.segment && f.period === now && typeof f.value === "number"), adds = !whole && total && Math.abs(full(total) - sum) <= (full(cur[0]) / cur[0].value) * 0.06 * cur.length;
     const m = metrics[cur[0].metric].name_zh, title = `${m}，按${cur[0].segment.dimension}`;
-    panels.push({ title, html: `<figure class="chart"><p class="legend"><span class="li"><span class="key now"></span>${esc(now)}</span>${old.size ? `<span class="li"><span class="key before"></span>${esc(before)}</span>` : ""}</p><div class="hbars">${cur.map((f) => `<div class="hrow"><div class="hname"><span>${label(f.segment.name)}</span><span class="hval">${page.value(f)}${whole ? `<span class="share">${page.ref(f, page.factLabel(f), page.raw(f), share(f))}</span>` : ""}</span></div>${bar(f, "now", share(f))}${old.has(f.segment.name) ? bar(old.get(f.segment.name), "before") : ""}</div>`).join("")}</div><figcaption>${whole ? "百分比由本网站用这些数字算出。" : ""}${cur.length > 1 && old.size ? "灰色是前一年，用来比较。" : ""}</figcaption></figure>` });
+    panels.push({ title, html: `<figure class="chart"><p class="legend"><span class="li"><span class="key now"></span>${esc(now)}</span>${old.size ? `<span class="li"><span class="key before"></span>${esc(before)}</span>` : ""}</p><div class="hbars">${cur.map((f) => `<div class="hrow"><div class="hname"><span>${label(f.segment.name)}</span><span class="hval">${page.value(f)}${whole ? `<span class="share">${page.ref(f, page.factLabel(f), page.raw(f), share(f))}</span>` : ""}</span></div>${bar(f, "now", share(f))}${old.has(f.segment.name) ? bar(old.get(f.segment.name), "before") : ""}</div>`).join("")}</div><figcaption>${whole ? "百分比由本网站用这些数字算出。" : ""}${adds ? `这几项的合计等于${m}。` : ""}${cur.length > 1 && old.size ? "灰色是前一年，用来比较。" : ""}</figcaption></figure>` });
   }
   return panels.length ? tabs("结构", panels) : "";
 }

@@ -64,6 +64,8 @@ test("内容或来源改动以后，检查记录失效", () => {
 test("时间的排序", () => {
   const order = ["FY2017", "2017", "2025-Q1", "FY2025", "2025-H2", "FY2026", "2026-07-01", "2026-09-30", "2026-09", "2026-Q4"];
   assert.deepEqual([...order].reverse().sort((a, b) => periodKey(a) - periodKey(b)), order);
+  const half = ["FY2026-H1", "FY2026", "FY2027-H1", "FY2027"];
+  assert.deepEqual([...half].reverse().sort((a, b) => periodKey(a) - periodKey(b)), half);
 });
 test("数值的排序：先按单位分组，再按完整的数值", () => {
   const f = (value, unit) => ({ value, unit }), list = [f(39601, "count"), f(22420, "EUR_million"), f(3, "EUR_billion"), f(null, "EUR_million"), f(2.4, "count_thousand"), f(17.6, "percent"), f(3000, "EUR_million")], r = valueRanks(list);
