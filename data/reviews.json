@@ -3,8 +3,20 @@
     "hash": "11604adbc6638eee",
     "date": "2026-12-26"
   },
+  "entity/fondation-hans-wilsdorf": {
+    "hash": "dafc41ed1418851f",
+    "date": "2026-12-26"
+  },
   "entity/richemont": {
     "hash": "c30932aefc42cc35",
+    "date": "2026-12-26"
+  },
+  "entity/rolex": {
+    "hash": "094aeaa79d8675a7",
+    "date": "2026-12-26"
+  },
+  "entity/rolex-holding": {
+    "hash": "fdc95ba1586277d2",
     "date": "2026-12-26"
   },
   "entity/watches-of-switzerland-group": {

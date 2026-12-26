@@ -1,5 +1,62 @@
 id: fondation-hans-wilsdorf
-status: stub
 name_en: "Fondation Hans Wilsdorf"
+aliases: [Hans Wilsdorf Foundation, Hans-Wilsdorf-Stiftung, Rolex Group, Rolex 集团, 劳力士集团]
 type: foundation
 sectors: [watches]
+hq: { country: CH, city: Carouge, period: 2026-07-06, source_ids: [zefix-fondation-hans-wilsdorf], verified_on: 2026-12-26, tier: official, note: "地址是 place d'Armes 20, 1227 Carouge，在日内瓦州。" }
+founded: { year: 1945, source_ids: [hans-wilsdorf-website-foundation, srf-wilsdorf-stiftung-2025], verified_on: 2026-12-26, tier: official, note: "这是基金会自己的网站写的年份。" }
+
+description:
+  text: "这是瑞士日内瓦州的一个私人基金会。它拥有 [[rolex]] 和 [[rolex-holding]] 的全部股份。这两个公司和它们的子公司合起来叫作 [[rolex]] 集团。在瑞士，基金会是为一个固定的目的管理财产的组织。它没有所有者，也没有成员。它的财产只能用于章程写的目的。章程是写明目的和规则的文件。"
+  period: 2026-07-06
+  source_ids: [adlc-decision-23-d-13, hans-wilsdorf-website-foundation, zefix-fondation-hans-wilsdorf, esa-stiftungen-fragen-und-antworten]
+  verified_on: 2026-12-26
+  tier: official
+  note: "股份的比例来自法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 115 页。对基金会的解释来自瑞士联邦的基金会监管机构 ESA（Eidgenössische Stiftungsaufsicht）。推算：这一段的时间是 2026 年，但是 100% 的比例来自 2023 年的决定。基金会的网站现在写到，它是 Rolex 集团的所有者，但是没有写比例。"
+
+business:
+  text: "它有两个任务。第一个任务是保护创始人留给它的财产，并且监督集团的发展。第二个任务是公益：它给个人和机构钱。钱用于五个方面：社会和健康，教育和就业，文化，人道主义，动物和生态。前三个方面的项目主要在日内瓦州。"
+  period: 2026-07-06
+  source_ids: [zefix-fondation-hans-wilsdorf, hans-wilsdorf-website-foundation, hans-wilsdorf-website-themes]
+  verified_on: 2026-12-26
+  tier: official
+  note: "人道主义的项目从日内瓦出发，也在别的国家进行。保护动物和生态的项目在瑞士和全世界。基金会的网站写到，它还成立了十一个有专门主题的基金会，并且给它们钱。"
+
+revenue_structure:
+  text: "它的钱来自集团的分红。分红是公司分给股东的利润。基金会没有公布每年得到多少分红。"
+  period: 2026-12-26
+  source_ids: [hans-wilsdorf-website-foundation]
+  verified_on: 2026-12-26
+  tier: official
+  note: "基金会的网站写到，它的收入来自 Rolex 集团的分红，它没有自己的资本。"
+
+facts:
+  - { id: dividends, metric: revenue, unit: CHF_million, period: 2026, verified_on: 2026-12-26, tier: undisclosed, note: "查过 Fondation Hans Wilsdorf 的网站、瑞士的商业登记（Zefix）、法国竞争管理机构（Autorité de la concurrence）2023 年的决定和欧盟委员会 2024 年的决定。都没有写基金会每年从 Rolex 集团得到多少分红。" }
+
+  # 资助金额
+  - { id: grants-fy2026, metric: grants, value: 636.0, unit: CHF_million, period: FY2026, source_ids: [hans-wilsdorf-website-social-health, hans-wilsdorf-website-education, hans-wilsdorf-website-culture, hans-wilsdorf-website-humanitarian, hans-wilsdorf-website-animals, coronet-wilsdorf-donations-2024], verified_on: 2026-12-26, tier: official, note: "推算：基金会的网站分别公布了五个方面的金额，这里把它们加起来。它不包括基础设施的支出。网站没有解释基础设施的支出包括什么。FY2025 的数字不包括买房地产的钱，所以两个数字的计算范围可能不同，不能直接比较。这是 2025/26 财年。基金会的财年从 7 月到第二年的 6 月。" }
+  - { id: grants-humanitarian-fy2026, metric: grants, segment: { dimension: 用途, name: 人道主义 }, value: 190.9, unit: CHF_million, period: FY2026, source_ids: [hans-wilsdorf-website-humanitarian], verified_on: 2026-12-26, tier: official, note: "网站的图片写了五类金额和它们的合计。最大的一类是人道主义和健康：1.416 亿瑞士法郎。它不包括基础设施的支出。" }
+  - { id: grants-social-health-fy2026, metric: grants, segment: { dimension: 用途, name: 社会和健康 }, value: 158.4, unit: CHF_million, period: FY2026, source_ids: [hans-wilsdorf-website-social-health], verified_on: 2026-12-26, tier: official, note: "推算：给个人的钱是 2,770 万瑞士法郎，给机构的钱是 1.307 亿瑞士法郎。这里把它们加起来。在给个人的钱里，最大的一类是拖欠的房租、医疗保险、税等各种支出：1,240 万瑞士法郎。第二大的一类是还债：840 万瑞士法郎。它不包括基础设施的支出。" }
+  - { id: grants-animals-fy2026, metric: grants, segment: { dimension: 用途, name: 动物和生态 }, value: 128.8, unit: CHF_million, period: FY2026, source_ids: [hans-wilsdorf-website-animals], verified_on: 2026-12-26, tier: official, note: "网站的图片按地区写了七个金额和它们的合计。最大的一个地区是撒哈拉以南的非洲：5,150 万瑞士法郎。它不包括基础设施的支出。" }
+  - { id: grants-education-fy2026, metric: grants, segment: { dimension: 用途, name: 教育和就业 }, value: 113.2, unit: CHF_million, period: FY2026, source_ids: [hans-wilsdorf-website-education], verified_on: 2026-12-26, tier: official, note: "推算：给个人的钱是 2,590 万瑞士法郎，其中奖学金是 2,050 万瑞士法郎。给机构的钱是 8,730 万瑞士法郎，其中体育是 4,150 万瑞士法郎。这里把它们加起来。它不包括基础设施的支出。" }
+  - { id: grants-culture-fy2026, metric: grants, segment: { dimension: 用途, name: 文化 }, value: 44.7, unit: CHF_million, period: FY2026, source_ids: [hans-wilsdorf-website-culture], verified_on: 2026-12-26, tier: official, note: "网站的图片写了六类金额和它们的合计。最大的一类是音乐：1,270 万瑞士法郎。它不包括基础设施的支出。" }
+  - { id: grants-fy2025, metric: grants, value: 524, unit: CHF_million, period: FY2025, source_ids: [srf-wilsdorf-stiftung-2025, coronet-wilsdorf-donations-2024], verified_on: 2026-12-26, tier: estimate, author: Fondation Hans Wilsdorf（SRF 转述）, note: "这是基金会告诉瑞士公共电视台 SRF 的数字。SRF 在 2025 年 9 月写的是“上一个财年”。基金会的财年从 7 月到第二年的 6 月，所以本网站写成 FY2025。它不包括买房地产的钱。FY2026 的数字不包括基础设施的支出，所以两个数字的计算范围可能不同，不能直接比较。SRF 写到，一半的钱留在日内瓦。" }
+  - { id: employees, metric: employees, value: 30, unit: count, period: 2026-12-26, source_ids: [hans-wilsdorf-website-foundation], verified_on: 2026-12-26, tier: official, note: "基金会的网站写的是大约三十人。这是基金会自己的团队，不包括 Rolex 的员工。" }
+
+  # 文字的事实
+  - { id: where-the-money-goes, metric: statement, value: "在这个财年，基金会决定给个人和机构 {{grants-fy2026}}。人道主义得到 {{grants-humanitarian-fy2026}}，社会和健康得到 {{grants-social-health-fy2026}}，动物和生态得到 {{grants-animals-fy2026}}，教育和就业得到 {{grants-education-fy2026}}，文化得到 {{grants-culture-fy2026}}。", unit: text, period: FY2026, source_ids: [hans-wilsdorf-website-social-health, hans-wilsdorf-website-education, hans-wilsdorf-website-culture, hans-wilsdorf-website-humanitarian, hans-wilsdorf-website-animals], verified_on: 2026-12-26, tier: official, note: "推算：基金会的网站用图片公布了每一类的金额，本网站把它们加起来。它不包括基础设施的支出。" }
+  - { id: why-a-foundation, metric: statement, value: "创始人 Hans Wilsdorf 没有后代。他的妻子突然去世以后，他成立了基金会，并且把自己的全部股份留给它。基金会写到，这样保证了集团可以长期存在，并且保持独立。", unit: text, period: 1945, source_ids: [hans-wilsdorf-website-foundation], verified_on: 2026-12-26, tier: official, note: "内容来自 Fondation Hans Wilsdorf 的网站的问答部分。Hans Wilsdorf 是 Rolex 的创始人，1960 年去世。" }
+  - { id: assets-before-charity, metric: statement, value: "章程先写保护财产，再写公益。基金会先把钱用于保持和发展它的财产。还有剩下的钱时，它才用于公益。", unit: text, period: 2023-05-10, source_ids: [zefix-fondation-hans-wilsdorf], verified_on: 2026-12-26, tier: official, note: "瑞士的商业登记写了基金会的目的。第一条是保护创始人交给它的财产。第二条是公益，前面写着“En cas de disponibilité”，意思是“有剩余的时候”。最后的部分要求它监督 Rolex 集团的发展。章程在 2023-05-10 修改过。" }
+  - { id: voluntary-tax, metric: statement, value: "它有免税的资格，因为它为公众的利益工作。但是它自愿交联邦、州和市镇的税。", unit: text, period: 2023-06-08, source_ids: [hans-wilsdorf-website-charter], verified_on: 2026-12-26, tier: official, note: "内容来自基金会在 2023 年 6 月通过的文件（Charter）的第 2 条。基金会没有在文件里写交税的金额。" }
+
+  # 整个 Rolex 集团的市场份额。只有基金会拥有整个集团，所以写在这里
+  - { id: market-share-2025, metric: market_share, segment: { dimension: 市场, name: 全球瑞士手表零售额（整个 Rolex 集团） }, value: 34.4, unit: percent, period: 2025, source_ids: [ilsole24ore-swiss-watch-ranking-2025, the-hour-markers-swiss-watch-ranking-2025], verified_on: 2026-12-26, tier: disputed, author: Morgan Stanley 和 LuxeConsult, note: "这是整个 Rolex 集团的份额：Rolex 和 Tudor 两个品牌的合计。它是两个品牌的零售额占瑞士手表在全世界的零售额的比例。集团没有公布这个数字。Tudor 公开质疑这个报告的方法。Rolex 没有评论这个报告。Tudor 只占合计里大约 1.5 个百分点。", counter: { party: Tudor, claim: "Tudor 是 Rolex 集团的一个品牌。它公开说，报告对它的估计和它的实际业绩每年都相差很大，所以它质疑报告的方法，也质疑作者是不是认真。Coronet Magazine 的文章写了两个例子。第一，报告估计了 Tudor 从 2024 年到 2025 年的收入增长。Tudor 说，这个增长和同一个报告里写的百分比不符。第二，报告经常写 Tudor 大约 70% 的销售是批发，也就是把手表卖给零售商。Tudor 说，它一直只做批发。查到的文章没有写它对集团合计的看法，也没有写它自己的数字。", source_ids: [coronet-rolex-no-comment-2026] } }
+  - { id: market-share-2024, metric: market_share, segment: { dimension: 市场, name: 全球瑞士手表零售额（整个 Rolex 集团） }, value: 33.2, unit: percent, period: 2024, source_ids: [passion-horlogere-swiss-watch-ranking-2024], verified_on: 2026-12-26, tier: disputed, author: Morgan Stanley 和 LuxeConsult, note: "这是整个 Rolex 集团的份额：Rolex 和 Tudor 两个品牌的合计。它是两个品牌的零售额占瑞士手表在全世界的零售额的比例。集团没有公布这个数字。Tudor 在 2026 年公开质疑这个每年发布的报告的方法。Tudor 只占合计里大约 1.1 个百分点。", counter: { party: Tudor, claim: "Tudor 是 Rolex 集团的一个品牌。它在 2026 年公开说，报告对它的估计和它的实际业绩每年都相差很大，所以它质疑报告的方法，也质疑作者是不是认真。Coronet Magazine 的文章写了两个例子。第一，报告估计了 Tudor 从 2024 年到 2025 年的收入增长。Tudor 说，这个增长和同一个报告里写的百分比不符。第二，报告经常写 Tudor 大约 70% 的销售是批发，也就是把手表卖给零售商。Tudor 说，它一直只做批发。查到的文章没有写它对集团合计的看法，也没有写它自己的数字。", source_ids: [coronet-rolex-no-comment-2026] } }
+  - { id: market-share-2023, metric: market_share, segment: { dimension: 市场, name: 全球瑞士手表零售额（整个 Rolex 集团） }, value: 31.9, unit: percent, period: 2023, source_ids: [monochrome-swiss-watch-ranking-2023], verified_on: 2026-12-26, tier: estimate, author: Morgan Stanley 和 LuxeConsult, note: "这是整个 Rolex 集团的份额：Rolex 和 Tudor 两个品牌的合计。它是两个品牌的零售额占瑞士手表在全世界的零售额的比例。集团没有公布这个数字。" }
+  - { id: market-share-2022, metric: market_share, segment: { dimension: 市场, name: 全球瑞士手表零售额（整个 Rolex 集团） }, value: 30.9, unit: percent, period: 2022, source_ids: [italian-watch-spotter-swiss-watch-ranking-2022], verified_on: 2026-12-26, tier: estimate, author: Morgan Stanley 和 LuxeConsult, note: "这是整个 Rolex 集团的份额：Rolex 和 Tudor 两个品牌的合计。它是两个品牌的零售额占瑞士手表在全世界的零售额的比例。集团没有公布这个数字。" }
+  - { id: market-share-2021, metric: market_share, segment: { dimension: 市场, name: 全球瑞士手表零售额（整个 Rolex 集团） }, value: 30.5, unit: percent, period: 2021, source_ids: [le-temps-muller-swiss-watch-ranking-2021, italian-watch-spotter-swiss-watch-ranking-2022, adlc-decision-23-d-13], verified_on: 2026-12-26, tier: estimate, author: Morgan Stanley 和 LuxeConsult, note: "这是整个 Rolex 集团的份额：Rolex 和 Tudor 两个品牌的合计。它是两个品牌的零售额占瑞士手表在全世界的零售额的比例。集团没有公布这个数字。数字来自 2022 年发布的报告。报告可能后来修改了它：Italian Watch Spotter 在 2023 年写到，2022 年的份额是 30.9%，比前一年高 1.5 个百分点。按这个说法推算，2021 年是 29.4%。法国竞争管理机构（Autorité de la concurrence）2023 年的决定引用这个报告，写的是大约 29%（第 14 页），没有写 30.5%。" }
+  - { id: market-share-2020, metric: market_share, segment: { dimension: 市场, name: 全球瑞士手表零售额（整个 Rolex 集团） }, value: 26.8, unit: percent, period: 2020, source_ids: [revolution-rolex-2020, monochrome-swiss-watch-ranking-2020], verified_on: 2026-12-26, tier: estimate, author: Morgan Stanley 和 LuxeConsult, note: "这是整个 Rolex 集团的份额：Rolex 和 Tudor 两个品牌的合计。它是两个品牌的零售额占瑞士手表在全世界的零售额的比例。集团没有公布这个数字。" }
+
+relations:
+  - { type: owns, target: rolex, share_pct: 100, controlling: true, period: 2023-12-19, source_ids: [adlc-decision-23-d-13, hans-wilsdorf-website-foundation], verified_on: 2026-12-26, tier: official, note: "基金会拥有公司 Rolex SA 的 100%。Rolex SA 设计和制造 Rolex 的手表。法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 13、115 和 116 页。基金会的网站写到，它是 Rolex 集团的所有者。" }
+  - { type: owns, target: rolex-holding, share_pct: 100, controlling: true, period: 2023-12-19, source_ids: [adlc-decision-23-d-13, eu-m11246-rolex-bucherer-decision, hans-wilsdorf-website-foundation, companies-house-rolex-watch-company-accounts-2025], verified_on: 2026-12-26, tier: official, note: "法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 和 115 页写到，基金会拥有 Rolex Holding SA 的 100%。欧盟委员会 2024 年的决定第 2 页写到，最终只有基金会控制它。英国的分销公司 The Rolex Watch Company Limited 的 2025 年账目第 39 页写到，它的直接母公司是 Rolex Holding SA，最终的母公司是基金会。" }

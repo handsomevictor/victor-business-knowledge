@@ -12,6 +12,8 @@ function ticks(lo, hi, n = 4) {
   for (let v = Math.floor(lo / step) * step; v < hi + step * 0.999; v += step) out.push(Math.round(v / step) * step);
   return out;
 }
+/* 读屏软件也要读出级别 */
+const said = (f) => (f.tier === "official" ? "" : `，${TIERS[f.tier]}`);
 const tip = (value, label, tier) => ` data-tip="${esc(value)}" data-tip-label="${esc(label + (tier === "official" ? "" : `，${TIERS[tier]}`))}"`;
 
 /* 几个面板，一次显示一个。没有 JavaScript 时全部显示 */
@@ -32,23 +34,44 @@ export function trend(page, facts, metrics) {
     s.sort((a, b) => a.y - b.y);
     const { f: one, fy } = s[0], title = metrics[one.metric].name_zh + (one.segment ? `：${one.segment.name}` : ""), by = new Map(s.map((x) => [x.y, x.f]));
     const vals = s.map((x) => full(x.f)), t = ticks(Math.min(0, ...vals), Math.max(0, ...vals)), lo = t[0], hi = t.at(-1), at = (v) => ((v - lo) / (hi - lo)) * 100;
-    const years = Array.from({ length: s.at(-1).y - s[0].y + 1 }, (_, i) => s[0].y + i), show = new Set([s.at(-1).y, s[vals.indexOf(Math.max(...vals))].y]), unit = one.unit.split("_")[0];
+    const years = Array.from({ length: s.at(-1).y - s[0].y + 1 }, (_, i) => s[0].y + i), show = new Set([s.at(-1).y, s[vals.indexOf(Math.max(...vals))].y]), unit = one.unit.split("_")[0], dense = years.length > 16;
+    /* 年份很多时，手机上每五年写一个标签；最高值离最后一年太近时，只写最后一年的数字 */
+    const top = Math.max(...s.filter((x) => x.y > years.at(-1) - 6).map((x) => full(x.f)), 0), last = full(s.at(-1).f), up = dense && last > 0 ? ` style="--up:${pct(((top - last) / last) * 100)}"` : "";
+    const near = (y) => (dense && y !== years.at(-1) && years.at(-1) - y < 6 ? " near" : ""), mark = (y) => (dense && (years.at(-1) - y) % 5 === 0 ? " keep" : "");
     const cols = years.map((y) => {
       const f = by.get(y), name = `${fy ? "FY" : ""}${String(y).slice(fy ? 2 : 0)}`;
-      if (!f) return `<div class="col none"><span class="x">${name}</span></div>`;
+      if (!f) return `<div class="col none"><span class="x${mark(y)}">${name}</span></div>`;
       const v = full(f), n = page.cite(f, page.factLabel(f), page.raw(f)), a = at(Math.min(0, v)), h = at(Math.max(0, v)) - a, label = formatValue(f.value, f.unit);
-      return `<a class="col" href="#c${n}" data-cite="c${n}"${tip(label, `${title}，${f.period}${f.basis ? `，${f.basis}` : ""}`, f.tier)} aria-label="${esc(`${title}，${f.period}：${label}`)}"><span class="bar ${f.tier}${f.basis ? " basis" : ""}" style="bottom:${pct(a)};height:${pct(h)}">${show.has(y) ? `<span class="cap">${esc(label.replace(/ [A-Z]{3}$/, ""))}</span>` : ""}</span><span class="x">${name}</span></a>`;
+      return `<a class="col" href="#c${n}" data-cite="c${n}"${tip(label, `${title}，${f.period}${f.basis ? `，${f.basis}` : ""}`, f.tier)} aria-label="${esc(`${title}，${f.period}：${label}${said(f)}`)}"><span class="bar ${f.tier}${f.basis ? " basis" : ""}" style="bottom:${pct(a)};height:${pct(h)}">${show.has(y) ? `<span class="cap${near(y)}"${y === years.at(-1) ? up : ""}>${dense ? `<i>${name}：</i>` : ""}${esc(label.replace(/ [A-Z]{3}$/, ""))}</span>` : ""}</span><span class="x${mark(y)}">${name}</span></a>`;
     }).join("");
     const axis = t.map((v) => `<span class="grid${v === 0 ? " zero" : ""}" style="bottom:${pct(at(v))}"><i>${esc(formatValue(v, unit).replace(/ [A-Z]{3}$/, ""))}</i></span>`).join("");
     const missing = years.filter((y) => !by.has(y)), basis = [...new Set(s.map((x) => x.f.basis).filter(Boolean))];
     const who = (tier) => [...new Set(s.filter((x) => x.f.tier === tier).map((x) => x.f.author))].join("；"), li = (cls, text) => `<span class="li"><span class="key${cls}"></span>${esc(text)}</span>`, est = who("estimate"), dis = who("disputed");
-    /* 颜色的深浅表示口径，斜线表示估计 */
-    const guess = (old) => (s.some((x) => !!x.f.basis === old && x.f.tier !== "official") ? " est" : ""), hatch = (text) => (basis.length ? `<span class="li">${esc(`有斜线的柱子是${text}`)}</span>` : li(" est", text));
-    const keys = [basis.length ? li(guess(false), "同一个口径") + li(` basis${guess(true)}`, basis.join("；")) : (est || dis) && s.some((x) => x.f.tier === "official") ? li("", "官方") : "", est ? hatch(`估计。作者：${est}`) : "", dis ? hatch(`有争议的估计。作者：${dis}`) : ""].join("");
+    /* 颜色的深浅表示口径，斜线表示估计，空心表示有争议 */
+    const guess = (old) => (s.some((x) => !!x.f.basis === old && x.f.tier === "estimate") ? " est" : ""), hatch = (text) => (basis.length ? `<span class="li">${esc(`有斜线的柱子是${text}`)}</span>` : li(" est", text));
+    const keys = [basis.length ? li(guess(false), "同一个口径") + li(` basis${guess(true)}`, basis.join("；")) : (est || dis) && s.some((x) => x.f.tier === "official") ? li("", "官方") : "", est ? hatch(`估计。作者：${est}`) : "", dis ? li(" dis", `有争议的估计（${s.filter((x) => x.f.tier === "disputed").map((x) => x.f.period).join("，")}）。作者：${dis}。反对的一方：${[...new Set(s.filter((x) => x.f.counter).map((x) => x.f.counter.party))].join("；")}`) : ""].join("");
     const legend = keys ? `<p class="legend">${keys}</p>` : "";
-    return { title, html: `<figure class="chart">${legend}<div class="plot-wrap"><div class="plot">${axis}<div class="cols${years.length > 8 ? " many" : ""}">${cols}</div></div></div><figcaption>单位：${unit === "percent" ? "百分比" : unit === "count" ? "数量" : esc(unit)}。${fy ? `FY${String(years.at(-1)).slice(2)} 是 FY${years.at(-1)} 的简写。` : ""}${missing.length ? "没有柱子的年份没有找到数据。" : ""}</figcaption></figure>` };
+    return { title, html: `<figure class="chart">${legend}<div class="plot-wrap"><div class="plot">${axis}<div class="cols${dense ? " dense" : years.length > 7 ? " many" : ""}">${cols}</div></div></div><figcaption>单位：${unit === "percent" ? "百分比" : unit === "count" ? "数量" : esc(unit)}。${fy ? `FY${String(years.at(-1)).slice(2)} 是 FY${years.at(-1)} 的简写。` : ""}${missing.length ? "没有柱子的年份没有找到数据。" : ""}</figcaption></figure>` };
   });
   return panels.length ? tabs("走势", panels) : "";
+}
+
+/* 折线图：几个名称的同一个指标放在一张图里比较，最多 4 个。只连接相邻的年份，缺少的年份断开 */
+export function lines(page, facts, metrics, { metric, dimension, height = 300 }, label = (n) => ({ text: n, html: esc(n) })) {
+  const by = new Map();
+  for (const f of facts) if (f.metric === metric && f.segment?.dimension === dimension && /^\d{4}$/.test(String(f.period)) && typeof f.value === "number") (by.get(f.segment.name) ?? by.set(f.segment.name, []).get(f.segment.name)).push(f);
+  const series = [...by].filter(([, l]) => l.length >= 3).slice(0, 4).map(([name, l], i) => ({ cls: `l${i + 1}`, ...label(name), list: l.sort((a, b) => a.period - b.period) }));
+  if (series.length < 2) return "";
+  const all = series.flatMap((s) => s.list), y0 = Math.min(...all.map((f) => +f.period)), y1 = Math.max(...all.map((f) => +f.period)), n = y1 - y0 + 1, t = ticks(0, Math.max(...all.map(full))), hi = t.at(-1), x = (f) => ((+f.period - y0 + 0.5) / n) * 100, y = (f) => (full(f) / hi) * 100;
+  /* 末端的名称：从低到高排列，距离太近时往上移 */
+  let floor = -Infinity; const ends = new Map();
+  for (const s of [...series].sort((a, b) => full(a.list.at(-1)) - full(b.list.at(-1)))) { const px = Math.max((y(s.list.at(-1)) / 100) * height, floor); ends.set(s, px); floor = px + 19; }
+  const path = (l) => l.map((f, i) => `${i && +f.period - l[i - 1].period === 1 ? "L" : "M"}${Math.round(x(f) * 100) / 100} ${Math.round((100 - y(f)) * 100) / 100}`).join("");
+  const title = `${metrics[metric].name_zh}的变化，按${dimension}`, who = [...new Set(all.map((f) => f.author).filter(Boolean))].join("；"), dis = all.some((f) => f.tier === "disputed"), gap = series.some((s) => s.list.at(-1).period - s.list[0].period + 1 > s.list.length || +s.list[0].period > y0);
+  const axis = t.map((v) => `<span class="grid${v === 0 ? " zero" : ""}" style="bottom:${pct((v / hi) * 100)}"><i>${esc(formatValue(v, all[0].unit))}</i></span>`).join("") + Array.from({ length: n }, (_, i) => `<span class="x" style="left:${pct((i / n) * 100)};right:auto;width:${pct(100 / n)}">${y0 + i}</span>`).join("");
+  const dots = series.map((s) => s.list.map((f) => { const c = page.cite(f, page.factLabel(f), page.raw(f)), v = formatValue(f.value, f.unit); return `<a class="pt ${s.cls}${f.tier === "disputed" ? " open" : ""}" style="left:${pct(x(f))};bottom:${pct(y(f))}" href="#c${c}" data-cite="c${c}"${tip(v, `${s.text}，${f.period}`, f.tier)} aria-label="${esc(`${s.text}，${f.period}：${v}${said(f)}`)}"></a>`; }).join("")).join("");
+  const names = series.map((s) => { const f = s.list.at(-1); return `<span class="end" style="bottom:${Math.round(ends.get(s))}px"><b>${page.ref(f, page.factLabel(f), page.raw(f), formatValue(f.value, f.unit))}</b> <span>${esc(s.text)}</span></span>`; }).join("");
+  return `<h3>${esc(title)}</h3><figure class="chart"><p class="legend">${series.map((s) => `<span class="li"><span class="key ${s.cls}"></span><span>${s.html}</span></span>`).join("")}</p><div class="plot-wrap lines"><div class="plot" style="height:${height}px">${axis}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${series.map((s) => `<path class="${s.cls}" d="${path(s.list)}"/>`).join("")}</svg>${dots}${names}</div></div><figcaption>${who ? `全部数字都是估计。作者：${esc(who)}。` : ""}${dis ? "空心的点表示有争议：相关的一方公开反对这个估计。" : ""}${gap ? "没有点的年份没有找到数据。线只连接相邻的年份。" : ""}</figcaption></figure>`;
 }
 
 /* 结构图：一个总数分成几类。最近一年是彩色，前一年是灰色 */
@@ -59,16 +82,16 @@ export function structure(page, facts, metrics, only, label = esc) {
   for (const list of groups.values()) {
     /* 只有一类的年份不能说明结构（例如只有“手表”的历史数据） */
     const per = [...new Set(list.map((f) => f.period))].sort((a, b) => periodKey(b) - periodKey(a)).filter((p) => list.filter((f) => f.period === p).length >= 2), [now, before] = per; if (!now) continue;
-    const cur = list.filter((f) => f.period === now).sort((a, b) => full(b) - full(a)), old = new Map(list.filter((f) => f.period === before).map((f) => [f.segment.name, f]));
+    const rest = (f) => f.segment.name.startsWith("其他"), cur = list.filter((f) => f.period === now).sort((a, b) => rest(a) - rest(b) || full(b) - full(a)), old = new Map(list.filter((f) => f.period === before).map((f) => [f.segment.name, f]));
     const vals = [...cur, ...old.values()].map(full), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1, sum = cur.reduce((a, f) => a + full(f), 0), whole = lo >= 0 && cur[0].unit !== "percent";
     const bar = (f, cls, share) => {
       const v = full(f), n = page.cite(f, page.factLabel(f), page.raw(f)), label = formatValue(f.value, f.unit), left = ((Math.min(0, v) - lo) / span) * 100, w = (Math.abs(v) / span) * 100;
-      return `<a class="hbar ${cls}" href="#c${n}" data-cite="c${n}"${tip(label + (share ? `，占 ${share}` : ""), `${f.segment.name}，${f.period}`, f.tier)} aria-label="${esc(`${f.segment.name}，${f.period}：${label}`)}"><span style="margin-left:${pct(left)};width:${pct(w)}" class="${v < 0 ? "neg" : ""}"></span></a>`;
+      return `<a class="hbar ${cls}" href="#c${n}" data-cite="c${n}"${tip(label + (share ? `，占 ${share}` : ""), `${f.segment.name}，${f.period}`, f.tier)} aria-label="${esc(`${f.segment.name}，${f.period}：${label}${said(f)}`)}"><span style="margin-left:${pct(left)};width:${pct(w)}" class="${v < 0 ? "neg" : ""}"></span></a>`;
     };
     const share = (f) => (whole ? `${Math.round((full(f) / sum) * 1000) / 10}%` : "");
     const total = facts.find((f) => f.metric === cur[0].metric && !f.segment && f.period === now && typeof f.value === "number"), adds = !whole && total && Math.abs(full(total) - sum) <= (full(cur[0]) / cur[0].value) * 0.06 * cur.length;
     const m = metrics[cur[0].metric].name_zh, title = `${m}，按${cur[0].segment.dimension}`;
-    panels.push({ title, html: `<figure class="chart"><p class="legend"><span class="li"><span class="key now"></span>${esc(now)}</span>${old.size ? `<span class="li"><span class="key before"></span>${esc(before)}</span>` : ""}</p><div class="hbars">${cur.map((f) => `<div class="hrow"><div class="hname"><span>${label(f.segment.name)}</span><span class="hval">${page.value(f)}${whole ? `<span class="share">${page.ref(f, page.factLabel(f), page.raw(f), share(f))}</span>` : ""}</span></div>${bar(f, "now", share(f))}${old.has(f.segment.name) ? bar(old.get(f.segment.name), "before") : ""}</div>`).join("")}</div><figcaption>${whole ? "百分比由本网站用这些数字算出。" : ""}${adds ? `这几项的合计等于${m}。` : ""}${cur.length > 1 && old.size ? "灰色是前一年，用来比较。" : ""}</figcaption></figure>` });
+    panels.push({ title, html: `<figure class="chart"><p class="legend"><span class="li"><span class="key now"></span>${esc(now)}</span>${old.size ? `<span class="li"><span class="key before"></span>${esc(before)}</span>` : ""}</p><div class="hbars">${cur.map((f) => `<div class="hrow"><div class="hname"><span>${label(f.segment.name)}</span><span class="hval">${page.value(f)}${whole ? `<span class="share">${page.ref(f, page.factLabel(f), page.raw(f), share(f))}</span>` : ""}</span></div>${bar(f, "now", share(f))}${old.has(f.segment.name) ? bar(old.get(f.segment.name), "before") : ""}</div>`).join("")}</div><figcaption>${whole ? "百分比由本网站用这些数字算出。" : ""}${adds ? `这几项的合计等于${m}。` : ""}${cur.length > 1 && old.size ? `灰色是 ${before}，用来比较。` : ""}</figcaption></figure>` });
   }
   return panels.length ? tabs("结构", panels) : "";
 }

@@ -16,5 +16,11 @@ export_value: { name_zh: 出口额, definition: 一个国家出口的产品的�
 export_volume: { name_zh: 出口数量, definition: 一个国家出口的产品的数量。 }
 grants: { name_zh: 资助金额, definition: 一个基金会在一个财年里决定给个人和机构的钱。, scale: true }
 shareholding: { name_zh: 持股比例, definition: 一个股东拥有的股份占全部股份的比例。 }
+average_price: { name_zh: 平均价格, definition: 总金额除以数量。每个数字的说明写了它是出口的价格还是零售的价格。 }
+operating_margin: { name_zh: 营业利润率, definition: 营业利润占收入的比例。 }
+profit_share: { name_zh: 占行业利润的比例, definition: 一个公司或一组公司的营业利润占全部品牌的营业利润的比例。 }
+company_count: { name_zh: 公司数量, definition: 一个行业里公司的总数。 }
+brand_count: { name_zh: 品牌数量, definition: 一个行业里品牌的总数。 }
+tariff_rate: { name_zh: 关税, definition: 进口商品时，按商品的价格交给进口国政府的税的比例。 }
 ownership: { name_zh: 所有者, definition: 谁拥有这个公司。 }
 statement: { name_zh: 陈述, definition: 一个用文字写的事实。 }

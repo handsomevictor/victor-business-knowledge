@@ -1,0 +1,7 @@
+id: zefix-rolex-holding
+title: "Zefix: Rolex Holding SA (CHE-102.844.305)"
+publisher: "Zefix – Swiss Central Business Name Index"
+url: https://www.zefix.ch/ZefixREST/api/v1/firm/155430.json
+published_on: 2026-08-18
+type: regulatory_filing
+note: "瑞士商业登记的数据，JSON 格式。日期是最近一次登记变更的公告日期。"

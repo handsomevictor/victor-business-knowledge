@@ -2,8 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { ROOT, loadDb, fingerprint, isReviewed, formatValue, periodKey, valueRanks } from "../tools/lib/data.mjs";
+import { ROOT, loadDb, fingerprint, isReviewed, formatValue, formatPeriod, periodKey, valueRanks } from "../tools/lib/data.mjs";
 import { validate } from "../tools/lib/validate.mjs";
+import { lines, structure } from "../tools/lib/charts.mjs";
 
 const load = () => loadDb({ dataDir: path.join(ROOT, "tests/fixture/data"), contentDir: path.join(ROOT, "tests/fixture/content") });
 const run = (change) => { const db = load(); change?.(db, db.entities.get("example-group"), db.entities.get("example-brand")); return validate(db, { today: "2025-12-31" }); };
@@ -67,6 +68,9 @@ test("时间的排序", () => {
   const half = ["FY2026-H1", "FY2026", "FY2027-H1", "FY2027"];
   assert.deepEqual([...half].reverse().sort((a, b) => periodKey(a) - periodKey(b)), half);
 });
+test("句子里的时间", () => {
+  assert.deepEqual(["2025", "2025-08", "2025-08-07", "FY2025", "2025-H1"].map(formatPeriod), ["2025 年", "2025 年 8 月", "2025 年 8 月 7 日", "FY2025", "2025-H1"]);
+});
 test("数值的排序：先按单位分组，再按完整的数值", () => {
   const f = (value, unit) => ({ value, unit }), list = [f(39601, "count"), f(22420, "EUR_million"), f(3, "EUR_billion"), f(null, "EUR_million"), f(2.4, "count_thousand"), f(17.6, "percent"), f(3000, "EUR_million")], r = valueRanks(list);
   assert.deepEqual(list.map((x) => r.get(x)), [4, 2, 1, 0, 3, 5, 1]);
@@ -74,4 +78,17 @@ test("数值的排序：先按单位分组，再按完整的数值", () => {
 test("数值的显示", () => {
   assert.equal(formatValue(1500, "CHF_million"), "15 亿 CHF"); assert.equal(formatValue(90, "CHF_million"), "9,000 万 CHF");
   assert.equal(formatValue(12.5, "percent"), "12.5%"); assert.equal(formatValue(null, "percent"), "未公开"); assert.equal(formatValue(1.2, "count_million"), "120 万");
+});
+
+/* 图表 */
+const page = { cite: () => 1, factLabel: () => "", raw: () => "", value: (f) => f.value, ref: () => "" }, metrics = { market_share: { name_zh: "市场份额" }, revenue: { name_zh: "收入" } };
+const share = (name, period, value, tier = "estimate") => ({ metric: "market_share", segment: { dimension: "集团", name }, value, unit: "percent", period, tier, author: "X" });
+test("折线图只连接相邻的年份，有争议的点是空心的", () => {
+  const h = lines(page, [share("A", 2020, 1), share("A", 2022, 2), share("A", 2023, 3, "disputed"), share("B", 2020, 4), share("B", 2021, 4), share("B", 2022, 4), share("C", 2020, 9)], metrics, { metric: "market_share", dimension: "集团" });
+  const [a, b] = [...h.matchAll(/<path class="l\d" d="([^"]+)"/g)].map((m) => m[1].replace(/[^ML]/g, ""));
+  assert.equal(a, "MML"); assert.equal(b, "MLL"); assert.equal(h.match(/class="pt [^"]*open/g).length, 1); assert.ok(!h.includes(">C<"), "少于三年的名称不画");
+});
+test("结构图把“其他”放在最后", () => {
+  const f = (name, value) => ({ metric: "revenue", segment: { dimension: "市场", name }, value, unit: "CHF_million", period: 2025, tier: "official" });
+  assert.deepEqual([...structure(page, [f("其他市场", 9), f("日本", 1), f("美国", 3)], metrics).matchAll(/class="hname"><span>([^<]+)/g)].map((m) => m[1]), ["美国", "日本", "其他市场"]);
 });

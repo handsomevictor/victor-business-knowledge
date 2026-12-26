@@ -1,5 +1,46 @@
 id: rolex-holding
-status: stub
 name_en: "Rolex Holding"
+aliases: [Rolex Holding SA]
 type: group
 sectors: [watches]
+value_chain_stages: { watches: [retail, pre-owned, after-sales] }
+hq: { country: CH, city: Geneva, period: 2026-08-18, source_ids: [zefix-rolex-holding], verified_on: 2026-12-26, tier: official, note: "地址是 rue François-Dussaud 3-7, 1227 Les Acacias。它和公司 Rolex SA 在同一个地方。" }
+founded: { verified_on: 2026-12-26, tier: undisclosed, note: "查过瑞士的商业登记（Zefix）、欧盟委员会 2024 年的决定、法国竞争管理机构（Autorité de la concurrence）2023 年的决定和 Fondation Hans Wilsdorf 的网站。都没有写 Rolex Holding SA 成立的年份。" }
+listed: { is_listed: false, period: 2023-12-19, source_ids: [adlc-decision-23-d-13], verified_on: 2026-12-26, tier: official, note: "推算：Fondation Hans Wilsdorf 拥有 Rolex Holding SA 的全部股份，所以没有股份在交易所买卖。依据是法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 页。" }
+
+description:
+  text: "这是日内瓦的一个控股公司。控股公司的主要工作是持有别的公司的股份。基金会 [[fondation-hans-wilsdorf]] 拥有它的全部股份。基金会是为一个固定的目的管理财产的组织，它自己没有所有者。这个控股公司的子公司在全世界把 [[rolex]] 和 [[tudor]] 的手表卖给零售商。它也拥有瑞士的零售集团 [[bucherer]]。"
+  period: 2025-12-31
+  source_ids: [companies-house-bucherer-holding-accounts-2025, companies-house-rolex-watch-company-accounts-2025, adlc-decision-23-d-13, eu-m11246-rolex-bucherer-decision, zefix-rolex-holding, bucherer-modern-slavery-statement-2025, esa-stiftungen-fragen-und-antworten]
+  verified_on: 2026-12-26
+  tier: official
+  note: "制造手表的公司 Rolex SA 不是它的子公司。两个公司都直接属于 Fondation Hans Wilsdorf（法国竞争管理机构 2023 年的决定第 12、13 和 115 页）。欧盟委员会 2024 年的决定用“Rolex”称呼 Rolex Holding SA，并且把手表的生产也写在这个名称下面。本网站按法国的决定写股份的关系，因为它有集团的结构图。推算：这一段的时间是 2025 年底，但是 100% 的比例来自法国 2023 年的决定。英国的两个子公司的 2025 年账目写到，最终的控制人仍然是基金会，但是没有写比例。"
+
+business:
+  text: "它有两种业务。第一，它在各国的子公司从制造手表的公司进货，再把手表和零件卖给零售商。第二，[[bucherer]] 用门店把新表、二手手表和珠宝卖给顾客，也维修手表。制造手表的公司 [[rolex|Rolex SA]] 不是这个控股公司的子公司，但是也直接属于 [[fondation-hans-wilsdorf]]。这个控股公司、[[rolex|Rolex SA]] 和它们的子公司合起来叫作 [[fondation-hans-wilsdorf|Rolex 集团]]。"
+  period: 2025-12-31
+  source_ids: [companies-house-bucherer-holding-accounts-2025, companies-house-rolex-watch-company-accounts-2025, adlc-decision-23-d-13, eu-m11246-rolex-bucherer-decision, hans-wilsdorf-website-foundation]
+  verified_on: 2026-12-26
+  tier: official
+  note: "法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 页写到，Rolex 集团在全世界有 26 个负责分销的子公司。欧盟委员会 2024 年的决定第 2 和 3 页介绍了 Bucherer 的业务。英国的分销公司 The Rolex Watch Company Limited 的 2025 年账目第 2 和 39 页写到，它从 Rolex SA 和 Montres Tudor SA 进货，再卖给零售商。推算：这一段的时间是 2025 年底，但是 Rolex SA 直接属于基金会的依据是法国 2023 年的决定第 13 和 115 页。基金会的网站现在写到，它是 Rolex 集团的所有者，但是没有写它是不是直接拥有 Rolex SA。"
+
+revenue_structure: { verified_on: 2026-12-26, tier: undisclosed, note: "查过瑞士的商业登记（Zefix）、欧盟委员会 2024 年的决定、法国竞争管理机构（Autorité de la concurrence）2023 年的决定和 Fondation Hans Wilsdorf 的网站。都没有写 Rolex Holding 的收入怎么分成不同的业务。" }
+profit_source: { verified_on: 2026-12-26, tier: undisclosed, note: "查过瑞士的商业登记（Zefix）、欧盟委员会 2024 年的决定、法国竞争管理机构（Autorité de la concurrence）2023 年的决定和 Fondation Hans Wilsdorf 的网站。都没有写 Rolex Holding 的利润。" }
+
+facts:
+  - { id: revenue, metric: revenue, unit: CHF_million, period: 2026, source_ids: [eu-m11246-rolex-bucherer-decision, adlc-decision-23-d-13, companies-house-bucherer-holding-accounts-2025], verified_on: 2026-12-26, tier: undisclosed, note: "Rolex Holding 没有公布过收入。欧盟委员会 2024 年的决定遮住了数字，只写到 Rolex 和 Bucherer 2023 年的收入加起来超过 50 亿欧元。法国竞争管理机构（Autorité de la concurrence）也要求公司提供这个数字，公司没有提供。Bucherer 的英国子公司的 2025 年账目第 33 页写到，Rolex Holding SA 的集团账目不对公众公开。" }
+  - { id: revenue-uk-2025, metric: revenue, segment: { dimension: 国家, name: 英国（只有分销公司） }, value: 715.2, unit: GBP_million, period: 2025, source_ids: [companies-house-rolex-watch-company-accounts-2025], verified_on: 2026-12-26, tier: official, note: "这是英国的分销公司 The Rolex Watch Company Limited 在英国的收入。它不包括 Bucherer 在英国的门店的收入。Rolex Holding SA 拥有这个分销公司的全部股份。分销公司把 Rolex 和 Tudor 的手表卖给零售商。分销公司的总收入是 7.367 亿英镑，其中 2,150 万英镑来自英国以外的地方。总收入里有 1,470 万英镑来自出租房产，5,800 万英镑来自 Bucherer 的英国子公司。2025 年账目第 2、25 和 39 页。" }
+  - { id: revenue-uk-2024, metric: revenue, segment: { dimension: 国家, name: 英国（只有分销公司） }, value: 685.9, unit: GBP_million, period: 2024, source_ids: [companies-house-rolex-watch-company-accounts-2025], verified_on: 2026-12-26, tier: official, note: "这是英国的分销公司 The Rolex Watch Company Limited 在英国的收入。它不包括 Bucherer 在英国的门店的收入。Rolex Holding SA 拥有这个分销公司的全部股份。分销公司把 Rolex 和 Tudor 的手表卖给零售商。分销公司的总收入是 7.015 亿英镑，其中 1,560 万英镑来自英国以外的地方。总收入里有 1,310 万英镑来自出租房产，2,900 万英镑来自 Bucherer 的英国子公司。2025 年账目第 2、25 和 39 页。" }
+  - { id: revenue-france-2022, metric: revenue, segment: { dimension: 国家, name: 法国（只有分销公司） }, value: 253.4, unit: EUR_million, period: 2022, source_ids: [adlc-decision-23-d-13], verified_on: 2026-12-26, tier: official, note: "这是子公司 Rolex France 在法国的收入。Rolex Holding 拥有它的全部股份。它从瑞士进口 Rolex 和 Tudor 的手表和零件，再卖给法国的零售商。法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 页和第 13 页。" }
+  - { id: revenue-france-2021, metric: revenue, segment: { dimension: 国家, name: 法国（只有分销公司） }, value: 221.3, unit: EUR_million, period: 2021, source_ids: [adlc-decision-23-d-13], verified_on: 2026-12-26, tier: official, note: "这是子公司 Rolex France 在法国的收入。Rolex Holding 拥有它的全部股份。它从瑞士进口 Rolex 和 Tudor 的手表和零件，再卖给法国的零售商。法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 页和第 13 页。" }
+  - { id: revenue-france-2020, metric: revenue, segment: { dimension: 国家, name: 法国（只有分销公司） }, value: 175.6, unit: EUR_million, period: 2020, source_ids: [adlc-decision-23-d-13], verified_on: 2026-12-26, tier: official, note: "这是子公司 Rolex France 在法国的收入。Rolex Holding 拥有它的全部股份。它从瑞士进口 Rolex 和 Tudor 的手表和零件，再卖给法国的零售商。法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 页和第 13 页。" }
+  - { id: revenue-france-2019, metric: revenue, segment: { dimension: 国家, name: 法国（只有分销公司） }, value: 230.4, unit: EUR_million, period: 2019, source_ids: [adlc-decision-23-d-13], verified_on: 2026-12-26, tier: official, note: "这是子公司 Rolex France 在法国的收入。Rolex Holding 拥有它的全部股份。它从瑞士进口 Rolex 和 Tudor 的手表和零件，再卖给法国的零售商。法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 页和第 13 页。" }
+  - { id: revenue-france-2010, metric: revenue, segment: { dimension: 国家, name: 法国（只有分销公司） }, value: 131.5, unit: EUR_million, period: 2010, source_ids: [adlc-decision-23-d-13], verified_on: 2026-12-26, tier: official, note: "这是子公司 Rolex France 在法国的收入。Rolex Holding 拥有它的全部股份。它从瑞士进口 Rolex 和 Tudor 的手表和零件，再卖给法国的零售商。法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 页和第 13 页。" }
+  - { id: eu-market-share-2023, metric: statement, value: "欧盟委员会检查收购 [[bucherer]] 的时候，使用了 [[fondation-hans-wilsdorf|Rolex 集团]] 在全世界豪华手表市场的份额。这些份额来自集团自己交给委员会的文件。决定没有公布准确的数字，只公布了范围。范围写在来源里。", unit: text, period: 2023, source_ids: [eu-m11246-rolex-bucherer-decision], verified_on: 2026-12-26, tier: official, note: "Rolex 集团的份额按金额计算是 30% 到 40%，按数量计算是 20% 到 30%（欧盟委员会 2024 年的决定第 17 页）。这是 2023 年的数据，包括 Rolex 和 Tudor。它计算的是品牌卖给零售商的豪华手表。决定没有给豪华手表定一个价格的界线（第 4 和 5 页）。份额的表格写的来源是申报文件（Form CO）和申报的一方的回答。申报的一方是 Rolex Holding SA。" }
+  - { id: stores-selling-group-watches, metric: store_count, segment: { dimension: 门店, name: 销售 Rolex 或 Tudor 手表的零售店 }, value: 1540, unit: count, period: 2024-07-10, source_ids: [eu-m11246-rolex-bucherer-decision], verified_on: 2026-12-26, tier: official, note: "欧盟委员会的决定写的是“超过 1,540 家”，在 90 多个国家。它们销售 Rolex 或 Tudor 的手表。大多数门店属于别的公司，不属于 Rolex 集团。决定第 2 页。" }
+  - { id: bucherer-acquisition, metric: statement, value: "它买下了 [[bucherer]] 的全部股份。欧盟委员会的决定写到，原来的所有者没有继承人，所以他选了合作很久的 [[fondation-hans-wilsdorf|Rolex 集团]] 来接手。集团打算让 [[bucherer]] 继续作为独立的零售商，卖很多品牌的手表。", unit: text, period: 2024, source_ids: [eu-m11246-rolex-bucherer-decision, bucherer-modern-slavery-statement-2025, zefix-bucherer-holding, companies-house-bucherer-holding-control, zefix-rolex-holding], verified_on: 2026-12-26, tier: official, note: "原来的所有者是 Jörg G. Bucherer。双方在 2023-08-23 签了合同。Jörg G. Bucherer 在 2023-11-06 去世。欧盟委员会在 2024-07-10 批准。Bucherer 自己写到，它在 2024 年被 Rolex 集团买下。瑞士商业登记在 2024-08-12 的公告写到，Nicolas Brünschwig 成为 Bucherer Holding AG 的董事长。Rolex Holding SA 的商业登记写到，他从 2022 年起也是 Rolex Holding SA 的董事长。英国的公司登记写到，对 Bucherer 的英国子公司的控制在 2024-07-26 改变。没有查到完成整个交易的准确日期，也没有查到价格。" }
+
+relations:
+  - { type: owns, target: bucherer, share_pct: 100, controlling: true, period: 2025-12-31, source_ids: [eu-m11246-rolex-bucherer-decision, bucherer-modern-slavery-statement-2025, zefix-bucherer-holding, companies-house-bucherer-holding-accounts-2025], verified_on: 2026-12-26, tier: official, note: "推算：2025 年底的比例是 100%。依据有三个。第一，两份合同写到，Rolex Holding SA 买下 Bucherer Holding AG 和 Bucherer Immobilien AG 的全部股份（欧盟委员会 2024 年的决定第 2 页）。第二，Bucherer 自己写到，收购在 2024 年完成。第三，Bucherer 的英国子公司的 2025 年账目第 33 页写到，这个子公司属于 Bucherer Holding AG，它的账目合并进 Rolex Holding SA 的集团。欧盟的决定第 3 页写到，当时 Bucherer 有 112 家门店。" }
+  - { type: distributes, target: rolex, period: 2023-12-19, source_ids: [adlc-decision-23-d-13, companies-house-rolex-watch-company-accounts-2025], verified_on: 2026-12-26, tier: official, note: "Rolex Holding SA 拥有 Rolex 集团在各国的子公司。这些子公司把 Rolex 的手表卖给零售商。法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 和 115 页。英国的分销公司 The Rolex Watch Company Limited 的 2025 年账目第 2 和 39 页写到，它的直接母公司仍然是 Rolex Holding SA。" }
+  - { type: distributes, target: tudor, period: 2023-12-19, source_ids: [adlc-decision-23-d-13, companies-house-rolex-watch-company-accounts-2025], verified_on: 2026-12-26, tier: official, note: "Rolex Holding SA 拥有 Rolex 集团在各国的子公司。这些子公司把 Tudor 的手表卖给零售商。法国竞争管理机构（Autorité de la concurrence）2023 年的决定第 12 和 115 页。英国的分销公司 The Rolex Watch Company Limited 的 2025 年账目第 2 和 39 页写到，它的直接母公司仍然是 Rolex Holding SA。" }

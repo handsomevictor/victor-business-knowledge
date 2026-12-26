@@ -37,7 +37,7 @@
 
 | `tier` | 意思 | 要求 |
 |---|---|---|
-| `official` | 官方 | 至少一个来源的类型是年报、监管文件、公司公告、公司官网或官方统计 |
+| `official` | 官方 | 至少一个来源的类型是年报、监管文件、公司公告、公司官网、官方统计或政府网站 |
 | `estimate` | 公认的估计 | 必须写作者和说明 |
 | `disputed` | 有争议 | 必须写两方的说法 |
 | `undisclosed` | 未公开 | 不写值。`note` 写明查过哪里 |
@@ -114,6 +114,7 @@ relations:
 | `[[example-group\|这个集团]]` | 链接到一个 Entity，显示别的文字 |
 | `{{revenue-2025}}` | 显示这个文件里的一个 Fact |
 | `{{example-group/revenue-2025}}` | 显示另一个 Entity 或 Sector 的 Fact |
+| `{{revenue-2025@time}}` | 只显示这个 Fact 的时间，例如“2025 年”。文字里比较不同年份的数字时使用 |
 | `` `EX-100` `` | 型号。里面可以有数字 |
 
 - 文字里不能直接写数字。数字必须来自 Fact。
@@ -137,7 +138,7 @@ listing:                   # reason: rank（大）, exception（有特色）, ch
 facts: []
 ```
 
-- 品牌和集团的市场份额写在 Sector 的 `facts` 里：`segment: { dimension: 品牌, name: Example Brand }`，或者 `dimension: 集团`。名称是一个 Entity 的 `name_en`。那个 Entity 自己的文件也写了同一年的份额时，两个数值必须相同。
+- 品牌和集团的市场份额写在 Sector 的 `facts` 里：`segment: { dimension: 品牌, name: Example Brand }`，或者 `dimension: 集团`。名称是一个 Entity 的 `name_en` 或 `aliases` 里的一个。那个 Entity 自己的文件也写了同一年的份额时，两个数值必须相同。
 - 市场份额图，走势图，价值链图，"公司和环节"的矩阵都自动生成。矩阵的来源是公司的 `business`。
 
 ```yaml
@@ -146,7 +147,7 @@ title: Example Annual Report
 publisher: Example Group
 url: https://example.com/report
 published_on: 2026-03-01   # 页面没有写日期时，写 null，并且写 note
-type: annual_report        # regulatory_filing company_announcement company_website official_statistics industry_report news
+type: annual_report        # regulatory_filing company_announcement company_website official_statistics government reference industry_report news
 ```
 
 ## 7. 检查和发布

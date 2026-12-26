@@ -12,7 +12,7 @@
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-cite]"); if (!a) return;
     const li = document.getElementById(a.dataset.cite); if (!li) return;
-    e.preventDefault(); inner.replaceChildren(...Array.from(li.childNodes, (n) => n.cloneNode(true))); box.showModal();
+    e.preventDefault(); inner.replaceChildren(...Array.from(li.childNodes, (n) => n.cloneNode(true))); box.showModal(); box.scrollTop = 0; /* 浏览器会记住上一次的位置，所以每次从开头显示 */
   });
   document.getElementById("cite-close").addEventListener("click", () => box.close());
   box.addEventListener("click", (e) => { if (e.target === box) box.close(); });

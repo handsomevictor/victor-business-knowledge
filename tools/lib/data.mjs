@@ -11,9 +11,9 @@ export const ENTITY_TYPES = { company: "公司", group: "集团", brand: "品牌
 export const TIERS = { official: "官方", estimate: "估计", disputed: "有争议", undisclosed: "未公开" };
 export const SOURCE_TYPES = {
   annual_report: "年报", regulatory_filing: "监管文件", company_announcement: "公司公告", company_website: "公司官网",
-  official_statistics: "官方统计", industry_report: "行业报告", news: "新闻报道",
+  official_statistics: "官方统计", government: "政府网站", reference: "工具书", industry_report: "行业报告", news: "新闻报道",
 };
-export const OFFICIAL_SOURCE_TYPES = ["annual_report", "regulatory_filing", "company_announcement", "company_website", "official_statistics"];
+export const OFFICIAL_SOURCE_TYPES = ["annual_report", "regulatory_filing", "company_announcement", "company_website", "official_statistics", "government"];
 /* 关系的方向：出发的 Entity → target。out 和 in 是两边的页面上显示的名称 */
 export const RELATIONS = {
   owns: { group: "ownership", out: "拥有", in: "所有者" },
@@ -95,7 +95,7 @@ export function ownershipEdges(db) {
    [[entity-id]] 或 [[entity-id|显示的文字]]：链接到一个 Entity
    {{fact-id}} 或 {{owner-id/fact-id}}：显示一个 Fact 的值，点击可以看来源
    `文字`：型号或代码，里面可以有数字 */
-export const TOKEN = /\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]|\{\{(?:([a-z0-9-]+)\/)?([a-z0-9-]+)\}\}|`([^`]+)`/g;
+export const TOKEN = /\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]|\{\{(?:([a-z0-9-]+)\/)?([a-z0-9-]+)(@time)?\}\}|`([^`]+)`/g;
 
 /* ---------- 显示数值 ---------- */
 const MULT = { thousand: 1e3, million: 1e6, billion: 1e9 };
@@ -115,6 +115,8 @@ export function formatValue(value, unit) {
 }
 /* 换算以后的完整数值，例如 3 EUR_million → 3000000 */
 export const fullValue = (f) => f.value * (MULT[f.unit.split("_")[1]] ?? 1);
+/* 句子里的时间：2025 → 2025 年，2025-08-07 → 2025 年 8 月 7 日。财年和季度不变 */
+export const formatPeriod = (p) => String(p).replace(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/, (_, y, m, d) => `${y} 年${m ? ` ${+m} 月` : ""}${d ? ` ${+d} 日` : ""}`);
 /* 排序用的数字：一段时间结束的日期。财年结束的月份每个公司不同，这里用年中代表它 */
 export function periodKey(p) {
   const s = String(p), y = +/\d{4}/.exec(s)?.[0] * 10000, m = /^\d{4}-(\d{2})(?:-(\d{2}))?$/.exec(s), part = /^\d{4}-([HQ])(\d)$/.exec(s);

@@ -129,7 +129,7 @@ export function validate(db, { today = new Date().toISOString().slice(0, 10) } =
     facts(s.facts, id);
     /* 品牌和集团的份额写在 Sector 里。名称必须是一个 Entity，数值必须和那个 Entity 自己的文件相同 */
     for (const f of s.facts ?? []) if (f?.metric === "market_share" && ["品牌", "集团"].includes(f.segment?.dimension)) {
-      const e = [...db.entities.values()].find((x) => x.name_en === f.segment.name); if (!e) { fail(`市场份额里的 ${f.segment.name} 不是一个 Entity 的 name_en`); continue; }
+      const e = [...db.entities.values()].find((x) => x.name_en === f.segment.name || x.aliases?.includes(f.segment.name)); if (!e) { fail(`市场份额里的 ${f.segment.name} 不是一个 Entity 的 name_en 或 aliases`); continue; }
       for (const o of e.facts ?? []) if (o?.metric === "market_share" && o.segment?.dimension === "市场" && String(o.period) === String(f.period) && o.value !== f.value) fail(`${f.segment.name} ${f.period} 的市场份额是 ${f.value}，但是它自己的文件写的是 ${o.value}`);
     }
     if (s.status === "active") {

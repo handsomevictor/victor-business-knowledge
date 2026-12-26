@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import MarkdownIt from "markdown-it";
-import { ROOT, ENTITY_TYPES, TIERS, SOURCE_TYPES, RELATIONS, TEXT_FIELDS, TOKEN, CURRENCIES, loadDb, isReviewed, formatValue, rawValue, periodKey, valueRanks } from "./lib/data.mjs";
+import { ROOT, ENTITY_TYPES, TIERS, SOURCE_TYPES, RELATIONS, TEXT_FIELDS, TOKEN, CURRENCIES, loadDb, isReviewed, formatValue, formatPeriod, rawValue, periodKey, valueRanks } from "./lib/data.mjs";
 import { validate } from "./lib/validate.mjs";
 import * as charts from "./lib/charts.mjs";
 
@@ -44,7 +44,7 @@ class Page {
     if (i < 0) { this.items.push({ x, label, shown }); i = this.items.length - 1; if (x.verified_on) this.dates.push(x.verified_on); }
     return i + 1;
   }
-  factLabel(f) { const own = factOwner.get(f); return `${own && own !== this.self ? `${ownerName(own)}：` : ""}${db.metrics[f.metric].name_zh}${f.segment ? `（${f.segment.name}）` : ""}，${f.period}`; }
+  factLabel(f) { const own = factOwner.get(f); return `${own && own !== this.self ? `${ownerName(own)}，` : ""}${db.metrics[f.metric].name_zh}${f.segment ? `：${f.segment.name}` : ""}，${f.period}`; }
   relLabel(from, to, r) { return `${db.entities.get(from).name_en} ${RELATIONS[r.type === "brand_of" ? "owns" : r.type].out} ${db.entities.get(to).name_en}`; }
   raw(f) { return f.unit === "text" ? null : rawValue(f.value, f.unit); }
   tag(x) { return x.tier === "official" ? "" : `<span class="tier ${x.tier}">${TIERS[x.tier]}</span>`; }
@@ -53,6 +53,8 @@ class Page {
     const n = this.cite(f, this.factLabel(f), this.raw(f));
     return `<a class="fact ${f.tier}" href="#c${n}" data-cite="c${n}">${esc(shown)}</a>${period ? `<span class="period">${esc(f.period)}</span>` : ""}${this.tag(f)}`;
   }
+  /* 句子里一个事实的时间，点击以后看到同一个来源 */
+  when(f) { const n = this.cite(f, this.factLabel(f), this.raw(f)); return `<a class="when" href="#c${n}" data-cite="c${n}">${esc(formatPeriod(f.period))}</a>`; }
   /* 文字后面的来源标记 */
   mark(x, label, shown) { const n = this.cite(x, label, shown); return `<a class="cite" href="#c${n}" data-cite="c${n}" aria-label="看来源">来源</a>${this.tag(x)}`; }
   /* 一个可以点击的数字，点击以后看到来源 */
@@ -61,24 +63,24 @@ class Page {
   dot(x, label, name) { const n = this.cite(x, label, null); return `<a class="dot-on" href="#c${n}" data-cite="c${n}" aria-label="${esc(name)}"></a>`; }
   /* 这一页用到的货币和财年。页面全部生成以后再算，放在第一个数字的前面 */
   abbr() {
-    const xs = this.items.map((t) => t.x), words = xs.flatMap((x) => [x.tier === "undisclosed" ? "" : x.unit, x.period, x.note, x.basis, x.counter?.claim, ...[...(x.source_ids ?? []), ...(x.counter?.source_ids ?? [])].map((i) => db.sources.get(i).title)]).join(" "), codes = Object.keys(CURRENCIES).filter((c) => new RegExp(`\\b${c}(?![A-Za-z])`).test(words)), fy = (words.match(/FY(\d{4}|\d{2})(?!\d)/g) ?? []).map((x) => ({ x, y: x.length === 4 ? `20${x.slice(2)}` : x.slice(2) })).sort((a, b) => a.y - b.y || a.x.length - b.x.length).at(-1);
-    const t = codes.map((c) => `${c} 是${CURRENCIES[c]}。`).join("") + (fy ? `FY 是财年（Financial Year）。财年是公司计算收入和利润时用的一年。它不一定从 1 月开始。${fy.x} 是在 ${fy.y} 年结束的财年。` : "") + (/\bH1\b/.test(words) ? "H1 是上半年（First Half），也就是一年或一个财年的前六个月。" : "");
+    const xs = this.items.map((t) => t.x), words = xs.flatMap((x) => [x.segment?.name, x.tier === "undisclosed" ? "" : x.unit, x.period, x.note, x.basis, x.counter?.claim, ...[...(x.source_ids ?? []), ...(x.counter?.source_ids ?? [])].map((i) => db.sources.get(i).title)]).join(" "), codes = Object.keys(CURRENCIES).filter((c) => new RegExp(`\\b${c}(?![A-Za-z])`).test(words)), fy = (words.match(/FY(\d{4}|\d{2})(?!\d)/g) ?? []).map((x) => ({ x, y: x.length === 4 ? `20${x.slice(2)}` : x.slice(2) })).sort((a, b) => a.y - b.y || a.x.length - b.x.length).at(-1);
+    const t = codes.map((c) => `${c} 是${CURRENCIES[c]}。`).join("") + (fy ? `FY 是财年（Financial Year）。财年是公司计算收入和利润时用的一年。它不一定从 1 月开始。${fy.x} 是在 ${fy.y} 年结束的财年。` : "") + (/\bH1\b/.test(words) ? "H1 是上半年（First Half），也就是一年或一个财年的前六个月。" : "") + (/\bCOSC\b/.test(words) ? "COSC 是瑞士官方精密计时检测机构（Contrôle Officiel Suisse des Chronomètres）。它检测机芯走得准不准。" : "");
     return t ? `<p class="how abbr">这一页的缩写：${t}</p>` : "";
   }
   link(id, text) { const e = db.entities.get(id); if (e.status === "mention") { this.plain = true; return `<span class="ent">${esc(text ?? e.name_en)}</span>`; } return `<a class="ent" href="${this.up}entities/${id}.html">${esc(text ?? e.name_en)}</a>`; }
   /* 把 [[…]] 和 {{…}} 换成链接。先用占位符，再做 Markdown */
   rich(s, inline = true) {
     const keep = [];
-    const t = s.replace(TOKEN, (m, ent, text, owner, fact, code) => {
+    const t = s.replace(TOKEN, (m, ent, text, owner, fact, time, code) => {
       let h;
       if (ent) h = this.link(ent, text);
-      else if (fact) { const o = owner ?? this.self, f = (db.entities.get(o)?.facts ?? db.sectors.get(o)?.facts).find((x) => x.id === fact); h = f.unit === "text" && f.tier !== "undisclosed" ? this.rich(f.value) + this.mark(f, `${db.metrics[f.metric].name_zh}，${f.period}`) : this.value(f); }
+      else if (fact) { const o = owner ?? this.self, f = (db.entities.get(o)?.facts ?? db.sectors.get(o)?.facts).find((x) => x.id === fact); h = time ? this.when(f) : f.unit === "text" && f.tier !== "undisclosed" ? this.rich(f.value) + this.mark(f, `${db.metrics[f.metric].name_zh}，${f.period}`) : this.value(f); }
       else h = `<code>${esc(code)}</code>`;
       keep.push(h); return `\uE000${keep.length - 1}\uE001`;
     });
     return (inline ? md.renderInline(t.trim()) : md.render(t)).replace(/\uE000(\d+)\uE001/g, (_, i) => keep[i]);
   }
-  srcs(ids) { return ids.map((id) => { const s = db.sources.get(id); return `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>（${esc(s.publisher)}，${SOURCE_TYPES[s.type]}，${s.published_on ? `发布于 ${esc(s.published_on)}` : "页面没有写发布日期"}）`; }).join("<br>"); }
+  srcs(ids) { return ids.map((id) => { const s = db.sources.get(id); return `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>（${esc(s.publisher)}，${SOURCE_TYPES[s.type]}，${s.url.endsWith(".json") ? "打开的是数据文件，不是网页，" : ""}${s.published_on ? `发布于 ${esc(s.published_on)}` : "页面没有写发布日期"}）`; }).join("<br>"); }
   /* 页尾：这一页的全部来源。没有 JavaScript 时，点击数字会跳到这里 */
   sources() {
     if (!this.items.length) return "";
@@ -148,17 +150,18 @@ function entityPage(e) {
     if (e.listed) basics.push(["上市", e.listed.tier === "undisclosed" ? "未公开" : e.listed.is_listed ? `是，${esc(e.listed.exchange)}${e.listed.ticker ? `（股票代码 ${esc(e.listed.ticker)}）` : ""}` : "否", e.listed]);
     const stages = Object.entries(e.value_chain_stages ?? {}).map(([s, l]) => `${esc(db.sectors.get(s).name_zh)}：${l.map((g) => esc(db.sectors.get(s).stages.find((x) => x.id === g).name_zh)).join("，")}`).join("<br>");
     body = `${head}${reviewed.get(`entity/${e.id}`) ? "" : draft}<p class="lede">${p.rich(e.description.text)} ${p.mark(e.description, "描述")}</p>${ABBR}`
-      + section("基本信息", stages ? "这张表列出总部、成立的年份、上市的情况，以及它在价值链里做什么。价值链是一个产品从零件到顾客手里的全部步骤。" : "这张表列出总部、成立的年份和上市的情况。", table(["项目", "内容", "来源"], [...basics.map(([k, v, x]) => [cell(k), cell(v), cell(p.mark(x, k))]), ...(stages ? [[cell("在价值链里的环节"), cell(stages), cell(e.business ? p.mark(e.business, "主营业务") : "")]] : [])]))
+      + section("基本信息", `这张表列出${[e.hq && "总部", e.founded && "成立的年份", e.listed && "上市的情况", stages && "它在价值链里的环节"].filter(Boolean).join("、").replace(/、(?=[^、]*$)/, "和")}。${stages ? "价值链是一个产品从零件到顾客手里的全部步骤。" : ""}`, table(["项目", "内容", "来源"], [...basics.map(([k, v, x]) => [cell(k), cell(v), cell(p.mark(x, k))]), ...(stages ? [[cell("在价值链里的环节"), cell(stages), cell(e.business ? p.mark(e.business, "主营业务") : "")]] : [])]))
       + field(p, e, "business")
       + Object.entries(e.value_chain_stages ?? {}).map(([s, l]) => section(`在${esc(db.sectors.get(s).name_zh)}价值链里的位置`, "从上到下是从上游到下游。上游的公司卖东西给下游的公司。有颜色的环节是它参加的环节。一个公司参加多个环节时，叫作垂直整合。", charts.position(p, db.sectors.get(s), l))).join("")
       + field(p, e, "revenue_structure", "柱子越长，收入越多。点击柱子可以看来源。", charts.structure(p, e.facts ?? [], db.metrics, "revenue"))
       + field(p, e, "profit_source", "柱子越长，营业利润越多。向左的柱子表示亏损或费用。点击柱子可以看来源。", charts.structure(p, e.facts ?? [], db.metrics, "operating_profit"))
+      + section("资助的金额", "这张图说明给出的钱用在哪里。柱子越长，给出的钱越多。点击数字可以看来源。", charts.structure(p, e.facts ?? [], db.metrics, "grants"))
       + section("历史走势", "一根柱子是一年。用它看这个数字是在上升还是在下降。点击柱子可以看这一年的来源。" + ((e.facts ?? []).some((f) => f.basis) ? "口径是计算一个数字的方法和范围。口径不同的数字不能直接比较。" : ""), charts.trend(p, e.facts ?? [], db.metrics))
       + section("总部和地区", (e.facts ?? []).some((f) => f.metric === "revenue" && f.segment?.dimension === "地区") ? "这张地图说明总部在哪里，以及收入来自哪些地区。" : "这张地图说明总部在哪里。", charts.map(p, e, db.places, "../"));
   }
   const tree = charts.tree(p, db, e.id, owning), ego = charts.graph(e.name_en, neighbours(e)), plain = "没有链接的名称是没有入选的公司：这个网站只给大的、重要的或者有特色的公司写页面。";
   body += section("控股树", "这张图从上到下是从所有者到它拥有的公司和品牌。百分比是股权，也就是拥有的股份的比例。控股是说所有者能控制它拥有的公司。能不能控制要看投票权，也就是在股东大会上投票的比例，不只看股权。少数股份是说所有者有一部分股份，但是不能控制这个公司。点击一组的名称可以展开或折叠。" + (p.plain ? plain : ""), tree);
-  body += section("关系图", "中间是这个公司。周围是和它有直接关系的公司。线的颜色表示关系的种类。" + (neighbours(e).some((g) => g.nodes.some((n) => !n.h)) ? "有页面的公司可以点击名称打开。灰色的名称是没有入选的公司，没有页面。" : "点击名称可以打开那个公司的页面。"), ego);
+  body += section("关系图", "中间是这一页介绍的公司或机构。周围是和它有直接关系的公司或机构" + (neighbours(e).some((g) => g.kind === "peer" && g.nodes.length) ? "，以及和它在同一个环节的其他公司" : "") + "。线的颜色表示关系的种类。" + (neighbours(e).some((g) => g.nodes.some((n) => !n.h)) ? "有页面的公司可以点击名称打开。灰色的名称是没有入选的公司，没有页面。" : "点击名称可以打开它的页面。"), ego);
   const rows = (group) => relations.filter((r) => RELATIONS[r.rel.type].group === group && (r.from === e.id || r.to === e.id)).map((r) => {
     const out = r.from === e.id, other = out ? r.to : r.from, R = RELATIONS[r.rel.type], shown = group === "ownership" ? charts.stake(r.rel) : null;
     const label = `${db.entities.get(r.from).name_en} ${R.out} ${db.entities.get(r.to).name_en}`, pct = (k, none) => (typeof r.rel[k] === "number" ? p.ref(r.rel, label, shown, `${r.rel[k]}%`) : none);
@@ -197,7 +200,7 @@ function neighbours(e) {
   g.push({ kind: "peer", side: "in", title: "同一个环节", nodes: uniq(peers(e).flatMap((x) => x.list.map((o) => o.id))) });
   return g;
 }
-const factTable = (p, list, rank = valueRanks(list)) => table(["指标", "分类", "时间", "值"], [...list].sort((a, b) => a.metric.localeCompare(b.metric) || periodKey(b.period) - periodKey(a.period)).map((f) => [cell(`<span title="${esc(db.metrics[f.metric].definition)}">${esc(db.metrics[f.metric].name_zh)}</span>`), cell(f.segment ? `${esc(f.segment.dimension)}：${esc(f.segment.name)}` : "合计"), cell(esc(f.period), periodKey(f.period)), cell(p.value(f), rank.get(f))]));
+const factTable = (p, list, rank = valueRanks(list)) => `<div class="facts">${table(["指标", "分类", "时间", "值"], [...list].sort((a, b) => a.metric.localeCompare(b.metric) || periodKey(b.period) - periodKey(a.period)).map((f) => [cell(`<span title="${esc(db.metrics[f.metric].definition)}">${esc(db.metrics[f.metric].name_zh)}</span>`), cell(f.segment ? `${esc(f.segment.dimension)}：${esc(f.segment.name)}` : "合计"), cell(esc(f.period), periodKey(f.period)), cell(p.value(f), rank.get(f))]))}</div>`;
 const statements = (p, list) => { const t = (list ?? []).filter((f) => f.unit === "text"); return t.length ? `<section><h2>其他事实</h2><ul>${t.map((f) => `<li>${f.tier === "undisclosed" ? `${esc(db.metrics[f.metric].name_zh)}：未公开` : p.rich(f.value)} <span class="period">${esc(f.period)}</span> ${p.mark(f, `${db.metrics[f.metric].name_zh}，${f.period}`)}</li>`).join("")}</ul></section>` : ""; };
 
 /* 竞争对手自动得出：同一个 Sector 的同一个环节，并且不是同一个所有者 */
@@ -216,17 +219,21 @@ function sectorPage(s) {
   /* 规模：先找只算这个行业的数字（例如手表的收入），没有时用整个公司的数字。有数值的在前面 */
   const latest = (e) => (e.facts ?? []).filter((f) => f.metric === s.scale_metric && /^(FY)?\d{4}$/.test(f.period) && (!f.segment || f.segment.name === s.scale_segment)).sort((a, b) => (typeof b.value === "number") - (typeof a.value === "number") || !!b.segment - !!a.segment || periodKey(b.period) - periodKey(a.period))[0];
   const list = s.listing.map((l) => ({ l, e: db.entities.get(l.entity) })), rank = valueRanks(list.filter(({ e }) => full(e)).map(({ e }) => latest(e)).filter(Boolean));
-  const why = { rank: "大", exception: "有特色", chain: "重要" }, metric = db.metrics[s.scale_metric], byName = new Map([...db.entities.values()].map((e) => [e.name_en, e.id]));
+  const why = { rank: "大", exception: "有特色", chain: "重要" }, metric = db.metrics[s.scale_metric], byName = new Map([(e) => e.aliases ?? [], (e) => [e.name_en]].flatMap((get) => [...db.entities.values()].flatMap((e) => get(e).map((n) => [n, e.id]))));
   const inChain = entities.filter((e) => full(e) && e.value_chain_stages?.[s.id]?.length), steps = (e) => e.value_chain_stages[s.id];
   const shares = (s.facts ?? []).filter((f) => f.metric === "market_share"), others = (s.facts ?? []).filter((f) => f.unit !== "text");
-  const body = `${head}${reviewed.get(`sector/${s.id}`) ? "" : draft}${ABBR}<div class="intro">${p.rich(db.content.get(s.id), false)}</div>`
-    + section("市场份额", "市场份额是一个品牌或集团的销售额占整个市场的比例。柱子越长，份额越大。点击数字可以看这个估计的作者，以及有没有人反对它。这里只列出有公开报道的主要品牌和集团。", charts.structure(p, shares, db.metrics, "market_share", (n) => (byName.has(n) ? p.link(byName.get(n)) : esc(n))))
-    + section("行业的走势", "一根柱子是一年。用它看这个数字是在上升还是在下降。点击柱子可以看这一年的来源。", charts.trend(p, s.facts ?? [], db.metrics))
+  /* 份额用折线图比较，所以不再一个一个放进走势图。出口的结构图只用几类合起来等于总数的分类 */
+  const named = (f) => f.metric === "market_share" && ["品牌", "集团"].includes(f.segment?.dimension), parts = (f) => f.metric.startsWith("export_") && ["机芯类型", "出口市场"].includes(f.segment?.dimension), name = (n) => (byName.has(n) ? { text: n, html: p.link(byName.get(n), n) } : { text: n, html: esc(n) });
+  const intro = db.content.get(s.id) ?? "", rest = (s.facts ?? []).filter((f) => !intro.includes(`{{${f.id}}}`) && !intro.includes(`{{${f.id}@`));
+  const body = `${head}${reviewed.get(`sector/${s.id}`) ? "" : draft}${ABBR}<div class="intro">${p.rich(intro, false)}</div>`
+    + section("市场份额", "市场份额是一个品牌或集团的销售额占整个市场的比例。柱子越长，份额越大。点击数字可以看这个估计的作者，以及有没有人反对它。这里只列出有公开报道的主要品牌和集团。", charts.structure(p, shares.filter(named), db.metrics, "market_share", (n) => name(n).html) + charts.lines(p, shares, db.metrics, { metric: "market_share", dimension: "集团" }, name))
+    + section("出口", "这些图说明出口的产品有哪些类，以及卖到哪些市场。柱子越长，数字越大。点击数字可以看来源。", charts.structure(p, (s.facts ?? []).filter(parts), db.metrics))
+    + section("行业的走势", "一根柱子是一年。用它看这个数字是在上升还是在下降。点击柱子可以看这一年的来源。", charts.trend(p, (s.facts ?? []).filter((f) => !named(f)), db.metrics))
     + section("价值链", "从上到下是从上游到下游。上游的公司卖东西给下游的公司。" + (inChain.some((e) => steps(e).length > 1) ? '名称前面有 <span class="mark" aria-hidden="true"></span> 标记的公司参加两个或更多的环节，这叫作垂直整合。鼠标移到它的名称上，它在其他环节里的名称也会变亮。下一张表也写出它参加的每个环节。' : ""), charts.chain(p, s, inChain))
     + section("公司和环节", "这张表和上面的图用同样的数据。一行是一个公司，一列是价值链的一个环节。圆点表示这个公司参加这个环节。一行里的圆点越多，这个公司自己做的环节越多。点击圆点可以看来源。", matrix(["公司", ...s.stages.map((g) => esc(g.name_zh)), "环节的数量"], [...inChain].sort((a, b) => steps(b).length - steps(a).length || a.name_en.localeCompare(b.name_en)).map((e) => [cell(p.link(e.id), e.name_en), ...s.stages.map((g) => (steps(e).includes(g.id) ? cell(p.dot(e.business, `${e.name_en}：${TEXT_FIELDS.business}`, `${e.name_en} 参加${g.name_zh}`), 1) : cell("", 0))), cell(p.ref(e.business, `${e.name_en}：${TEXT_FIELDS.business}`, null, String(steps(e).length)), steps(e).length)])))
     + section("收录的公司", `这个网站不收录全部的公司。一个公司满足一个条件才会收录。“大”：它在这个行业的主要指标上排在最前面。“重要”：收录的几家公司依靠它，或者由它控制。“有特色”：它代表一种别的公司没有的情况。最后一列是最近一年的${esc(metric.name_zh)}，也就是${esc(metric.definition)}${s.scale_segment ? `有的公司还有别的业务。写着“${esc(s.scale_segment)}”的数字只算${esc(s.scale_segment)}，其他的数字是整个公司的。` : ""}不同的货币不能直接比较。`, table(["名称", "中文名", "类型", "为什么收录", esc(metric.name_zh)], list.map(({ l, e }) => { const f = full(e) && latest(e); return [cell(p.link(e.id), e.name_en), cell(esc(e.name_zh ?? "")), cell(ENTITY_TYPES[e.type]), cell(why[l.reason]), cell(f ? p.value(f, { period: true }) + (f.segment ? ` <span class="period">${esc(f.segment.name)}</span>` : "") : `<span class="muted">${full(e) ? "不适用" : "待补充"}</span>`, f ? rank.get(f) : -1)]; }), { filter: true }))
     + section("行业的数字", "每一行是这个行业的一个指标在一个时间的值。点击数字可以看来源。", others.length ? `<details class="more"><summary>打开表格（${others.length} 行）</summary>${factTable(p, others)}</details>` : "")
-    + statements(p, s.facts) + p.verified() + p.sources();
+    + statements(p, rest) + p.verified() + p.sources();
   return shell({ title: `${s.name_zh} · ${SITE}`, up: "../", crumbs, body: body.replace(ABBR, () => p.abbr()) });
 }
 

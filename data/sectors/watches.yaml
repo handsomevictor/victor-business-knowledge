@@ -8,12 +8,11 @@ stages:
   - { id: components, name_zh: 零件, name_en: Components, description: 制造游丝、表壳、表盘、表镜和表带的公司。它们把零件卖给机芯厂和品牌。 }
   - { id: movements, name_zh: 机芯, name_en: Movements, description: 制造机芯的公司。机芯是手表里计时的机器。 }
   - { id: brands, name_zh: 品牌, name_en: Brands, description: 设计手表，并且用自己的名字销售手表的公司。 }
-  - { id: retail, name_zh: 分销和零售, name_en: Distribution & Retail, description: 从品牌进货，再把新表卖给顾客的公司。品牌自己的门店也在这个环节。 }
+  - { id: retail, name_zh: 分销和零售, name_en: Distribution & Retail, description: 从品牌进货，再把新表卖给顾客的公司。品牌自己的门店，以及只把手表卖给零售商的分销公司，也在这个环节。 }
   - { id: pre-owned, name_zh: 二手平台和零售, name_en: Pre-owned, description: 买卖二手表的公司，或者给买卖双方提供平台的公司。 }
   - { id: auctions, name_zh: 拍卖行, name_en: Auction Houses, description: 替卖家公开拍卖手表的公司。 }
   - { id: after-sales, name_zh: 售后服务, name_en: After-sales Service, description: 维修和保养手表的公司。 }
 listing:                   # 门槛：大（rank），有特色（exception），价值链里重要（chain）
-  - { entity: rolex-holding, reason: rank }
   - { entity: richemont, reason: rank }
   - { entity: swatch-group, reason: rank }
   - { entity: lvmh, reason: rank }
@@ -71,5 +70,6 @@ listing:                   # 门槛：大（rank），有特色（exception）�
   - { entity: sothebys, reason: chain }
   - { entity: christies, reason: chain }
   - { entity: fondation-hans-wilsdorf, reason: chain }
+  - { entity: rolex-holding, reason: chain }
   - { entity: compagnie-financiere-rupert, reason: chain }
   - { entity: sandoz-family-foundation, reason: chain }
