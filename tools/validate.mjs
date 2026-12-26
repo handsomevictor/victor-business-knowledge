@@ -3,5 +3,5 @@ import { loadDb } from "./lib/data.mjs";
 import { validate } from "./lib/validate.mjs";
 const db = loadDb(), errors = validate(db);
 if (errors.length) { console.error(errors.map((e) => "错误 " + e).join("\n")); console.error(`共 ${errors.length} 个错误`); process.exit(1); }
-const stubs = [...db.entities.values()].filter((e) => e.status === "stub").length;
-console.log(`数据正确：${db.sectors.size} 个 Sector，${db.entities.size - stubs} 个 Entity，${stubs} 个占位 Entity，${db.sources.size} 个来源`);
+const n = (s) => [...db.entities.values()].filter((e) => e.status === s).length;
+console.log(`数据正确：${db.sectors.size} 个 Sector，${n(undefined)} 个 Entity，${n("stub")} 个占位，${n("mention")} 个只写名字，${db.sources.size} 个来源`);

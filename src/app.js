@@ -80,7 +80,7 @@
         svg.append(el("text", { x: x + dir * 12, y: y + 1, class: "g-title", "text-anchor": anchor }, g.title)); y += step;
         for (const n of g.nodes) {
           const x0 = cx + dir * (boxW / 2), mid = (x0 + x) / 2; svg.append(el("path", { class: g.kind, d: `M${x0} ${cy}C${mid} ${cy} ${mid} ${y - 4} ${x} ${y - 4}` }));
-          const a = el("a", { href: n.h }); a.append(el("circle", { class: g.kind, cx: x, cy: y - 4, r: 4.5 }), el("text", { x: x + dir * 12, y: y + 1, "text-anchor": anchor }, n.t)); svg.append(a); y += step;
+          const a = n.h ? el("a", { href: n.h }) : el("g", {}); a.classList.add("node"); a.append(el("circle", { class: g.kind, cx: x, cy: y - 4, r: 4.5 }), el("text", { x: x + dir * 12, y: y + 1, "text-anchor": anchor }, n.t)); svg.append(a); y += step;
         }
         y += 12;
       }
@@ -92,7 +92,7 @@
     const lg = document.createElement("p"); lg.className = "legend"; kinds.forEach((k) => { const s = document.createElement("span"); s.className = `key ${k}`; const li = document.createElement("span"); li.className = "li"; li.append(s, KIND[k]); lg.append(li); });
     body.replaceChildren(row, lg, svg); fig.w = W;
     // 名称超出图的宽度时，分成两行
-    svg.querySelectorAll("a text").forEach((t) => {
+    svg.querySelectorAll(".node text").forEach((t) => {
       const x = +t.getAttribute("x"), room = (t.getAttribute("text-anchor") === "end" ? x : W - x) - 4, words = t.textContent.split(" ");
       if (t.getComputedTextLength() <= room) return;
       if (words.length < 2) { t.setAttribute("textLength", room); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); return; }

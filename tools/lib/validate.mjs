@@ -122,7 +122,7 @@ export function validate(db, { today = new Date().toISOString().slice(0, 10) } =
     const listed = new Set();
     for (const l of s.listing ?? []) {
       const e = db.entities.get(l?.entity);
-      if (!e) fail(`入选清单里的 ${l?.entity} 没有 Entity 文件`); else if (!e.sectors?.includes(id)) fail(`入选清单里的 ${l.entity} 不属于这个 Sector`);
+      if (!e) fail(`入选清单里的 ${l?.entity} 没有 Entity 文件`); else if (!e.sectors?.includes(id)) fail(`入选清单里的 ${l.entity} 不属于这个 Sector`); else if (e.status === "mention") fail(`入选清单里的 ${l.entity} 是 mention，没有页面。改成 stub 或者写完它`);
       if (!["rank", "exception", "chain"].includes(l?.reason)) fail(`入选清单里的 ${l?.entity} 的 reason 只能是 rank、exception 或 chain`);
       if (listed.has(l?.entity)) fail(`入选清单里的 ${l.entity} 重复`); listed.add(l?.entity);
     }
@@ -146,11 +146,11 @@ export function validate(db, { today = new Date().toISOString().slice(0, 10) } =
     if (e.aliases !== undefined && (!Array.isArray(e.aliases) || !e.aliases.every(filled))) fail("aliases 必须是文字的列表");
     if (!Array.isArray(e.sectors) || !e.sectors.length) fail("没有所属的 Sector");
     else for (const s of e.sectors) if (!db.sectors.has(s)) fail(`Sector ${s} 不存在`);
-    if (e.status === "stub") {
-      for (const k of Object.keys(e)) if (!["id", "status", "name_en", "name_zh", "aliases", "type", "sectors"].includes(k)) fail(`占位的 Entity 不能有字段 ${k}`);
+    if (["stub", "mention"].includes(e.status)) {
+      for (const k of Object.keys(e)) if (!["id", "status", "name_en", "name_zh", "aliases", "type", "sectors"].includes(k)) fail(`${e.status} 的 Entity 不能有字段 ${k}`);
       continue;
     }
-    if (e.status !== undefined) fail(`status 只能是 stub，或者不写：${e.status}`);
+    if (e.status !== undefined) fail(`status 只能是 stub 或 mention，或者不写：${e.status}`);
     const stages = e.value_chain_stages ?? {};
     for (const [s, list] of Object.entries(stages)) {
       if (!e.sectors?.includes(s)) fail(`value_chain_stages 里的 ${s} 不在 sectors 里`);
@@ -192,13 +192,14 @@ export function validate(db, { today = new Date().toISOString().slice(0, 10) } =
         if (r[k] === undefined || r[k] === null) continue;
         if (!own) fail(`${what} 不能有 ${k}`); else if (typeof r[k] !== "number" || r[k] <= 0 || r[k] > 100) fail(`${what} 的 ${k} 必须大于 0，并且不超过 100：${r[k]}`);
       }
-      if (r.type === "owns" && typeof r.controlling !== "boolean") fail(`${what} 必须写 controlling（true 或 false）`);
+      if (["owns", "owned_by"].includes(r.type) && typeof r.controlling !== "boolean") fail(`${what} 必须写 controlling（true 或 false）`);
       if (own && r.tier === "estimate" && new Set((r.source_ids ?? []).map((s) => db.sources.get(s)?.publisher)).size < 2) fail(`${what} 是 estimate。所有权需要两个不同发布者的来源`);
     });
   }
 
   /* ---------- 所有权的整体检查 ---------- */
-  const edges = ownershipEdges(db), sum = {};
+  const edges = ownershipEdges(db), sum = {}, pairs = new Set();
+  for (const { owner, owned: o } of edges) { const k = `${owner} → ${o}`; if (pairs.has(k)) { where = `entities/${o}`; fail(`所有权 ${k} 写了两次。同一个关系只写在一个文件里`); } pairs.add(k); }
   for (const { owner, owned: o, rel } of edges) if (rel.type !== "brand_of") for (const k of ["share_pct", "voting_pct"]) if (typeof rel[k] === "number") { ((sum[o] ??= {})[k] ??= []).push([owner, rel[k]]); }
   for (const [o, by] of Object.entries(sum)) for (const [k, list] of Object.entries(by)) {
     const t = list.reduce((a, [, p]) => a + p, 0); where = `entities/${o}`;

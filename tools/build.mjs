@@ -25,10 +25,11 @@ const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
 const reviewed = new Map();
 for (const id of db.entities.keys()) reviewed.set(`entity/${id}`, isReviewed(db, "entity", id));
 for (const id of db.sectors.keys()) reviewed.set(`sector/${id}`, isReviewed(db, "sector", id));
-const full = (e) => e.status !== "stub" && (!RELEASE || reviewed.get(`entity/${e.id}`));
+const full = (e) => !e.status && (!RELEASE || reviewed.get(`entity/${e.id}`));
 const active = (s) => s.status === "active" && (!RELEASE || reviewed.get(`sector/${s.id}`));
-const entities = [...db.entities.values()], sectors = [...db.sectors.values()].sort((a, b) => a.order - b.order);
-const relations = entities.filter(full).flatMap((e) => (e.relations ?? []).map((r) => ({ from: e.id, to: r.target, rel: r })));
+/* mention：没有入选的公司。只写名字，没有页面，没有链接，不进搜索 */
+const entities = [...db.entities.values()].filter((e) => e.status !== "mention"), sectors = [...db.sectors.values()].sort((a, b) => a.order - b.order);
+const relations = entities.filter(full).flatMap((e) => (e.relations ?? []).map((r) => (r.type === "owned_by" ? { from: r.target, to: e.id, rel: { ...r, type: "owns" } } : { from: e.id, to: r.target, rel: r })));
 
 /* 每个 Fact 属于哪个 Entity 或 Sector。来源清单用它写清楚数字是谁的 */
 const factOwner = new Map(); for (const o of [...entities, ...sectors]) for (const f of o.facts ?? []) factOwner.set(f, o.id);
@@ -62,7 +63,7 @@ class Page {
     const t = codes.map((c) => `${c} 是${CURRENCIES[c]}。`).join("") + (fy ? `FY 是财年（Financial Year）。财年是公司计算收入和利润时用的一年。它不一定从 1 月开始。${fy} 是在 ${fy.slice(2)} 年结束的财年。` : "");
     return t ? `<p class="how abbr">这一页的缩写：${t}</p>` : "";
   }
-  link(id, text) { const e = db.entities.get(id); return `<a class="ent" href="${this.up}entities/${id}.html">${esc(text ?? e.name_en)}</a>`; }
+  link(id, text) { const e = db.entities.get(id); if (e.status === "mention") { this.plain = true; return `<span class="ent">${esc(text ?? e.name_en)}</span>`; } return `<a class="ent" href="${this.up}entities/${id}.html">${esc(text ?? e.name_en)}</a>`; }
   /* 把 [[…]] 和 {{…}} 换成链接。先用占位符，再做 Markdown */
   rich(s, inline = true) {
     const keep = [];
@@ -150,8 +151,9 @@ function entityPage(e) {
       + section("历史走势", "一根柱子是一年。用它看这个数字是在上升还是在下降。点击柱子可以看这一年的来源。" + ((e.facts ?? []).some((f) => f.basis) ? "口径是计算一个数字的方法和范围。口径不同的数字不能直接比较。" : ""), charts.trend(p, e.facts ?? [], db.metrics))
       + section("总部和地区", (e.facts ?? []).some((f) => f.metric === "revenue" && f.segment?.dimension === "地区") ? "这张地图说明总部在哪里，以及收入来自哪些地区。" : "这张地图说明总部在哪里。", charts.map(p, e, db.places, "../"));
   }
-  body += section("控股树", "这张图从上到下是从所有者到它拥有的公司和品牌。百分比是股权，也就是拥有的股份的比例。控股是说所有者能控制它拥有的公司。能不能控制要看投票权，也就是在股东大会上投票的比例，不只看股权。少数股份是说所有者有一部分股份，但是不能控制这个公司。点击一组的名称可以展开或折叠。", charts.tree(p, db, e.id, owning));
-  body += section("关系图", "中间是这个公司。周围是和它有直接关系的公司。线的颜色表示关系的种类。点击名称可以打开那个公司的页面。", charts.graph(e.name_en, neighbours(e)));
+  const tree = charts.tree(p, db, e.id, owning), ego = charts.graph(e.name_en, neighbours(e)), plain = "没有链接的名称是没有入选的公司：这个网站只给大的、重要的或者有特色的公司写页面。";
+  body += section("控股树", "这张图从上到下是从所有者到它拥有的公司和品牌。百分比是股权，也就是拥有的股份的比例。控股是说所有者能控制它拥有的公司。能不能控制要看投票权，也就是在股东大会上投票的比例，不只看股权。少数股份是说所有者有一部分股份，但是不能控制这个公司。点击一组的名称可以展开或折叠。" + (p.plain ? plain : ""), tree);
+  body += section("关系图", "中间是这个公司。周围是和它有直接关系的公司。线的颜色表示关系的种类。点击名称可以打开那个公司的页面。" + (!tree && neighbours(e).some((g) => g.nodes.some((n) => !n.h)) ? plain : ""), ego);
   const rows = (group) => relations.filter((r) => RELATIONS[r.rel.type].group === group && (r.from === e.id || r.to === e.id)).map((r) => {
     const out = r.from === e.id, other = out ? r.to : r.from, R = RELATIONS[r.rel.type], shown = group === "ownership" ? charts.stake(r.rel) : null;
     const label = `${db.entities.get(r.from).name_en} ${R.out} ${db.entities.get(r.to).name_en}`, pct = (k, none) => (typeof r.rel[k] === "number" ? p.ref(r.rel, label, shown, `${r.rel[k]}%`) : none);
@@ -179,7 +181,7 @@ function field(p, e, k, how = "", chart = "") {
 /* 关系图的邻居：按关系的种类分组 */
 const owning = relations.filter((r) => RELATIONS[r.rel.type].group === "ownership").map((r) => (r.rel.type === "brand_of" ? { owner: r.to, owned: r.from, rel: r.rel } : { owner: r.from, owned: r.to, rel: r.rel }));
 function neighbours(e) {
-  const node = (id) => ({ t: db.entities.get(id).name_en, h: `${id}.html` }), uniq = (ids) => [...new Set(ids)].sort((a, b) => db.entities.get(a).name_en.localeCompare(db.entities.get(b).name_en)).map(node), g = [];
+  const node = (id) => { const o = db.entities.get(id); return { t: o.name_en, ...(o.status === "mention" ? {} : { h: `${id}.html` }) }; }, uniq = (ids) => [...new Set(ids)].sort((a, b) => db.entities.get(a).name_en.localeCompare(db.entities.get(b).name_en)).map(node), g = [];
   g.push({ kind: "own", side: "in", title: "所有者", nodes: uniq(owning.filter((x) => x.owned === e.id).map((x) => x.owner)) });
   g.push({ kind: "own", side: "out", title: "它控股的", nodes: uniq(owning.filter((x) => x.owner === e.id && (x.rel.type === "brand_of" || x.rel.controlling)).map((x) => x.owned)) });
   g.push({ kind: "own", side: "out", title: "它有少数股份的", nodes: uniq(owning.filter((x) => x.owner === e.id && x.rel.type !== "brand_of" && !x.rel.controlling).map((x) => x.owned)) });

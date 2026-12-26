@@ -71,7 +71,8 @@ relations:
 - 口径不同的历史数据加一个字段 `basis`，用几个字说明差别，例如 `basis: 包括已经卖出的子公司`。走势图用浅色显示它。
 - 市场份额写明是哪个市场：`segment: { dimension: 市场, name: 全球瑞士手表零售额 }`。
 - 从官方来源推算的事实标为 `official`，并且 `note` 写明"推算"和推算的依据。政府的商业登记用来源类型 `regulatory_filing`。
-- 占位的 Entity 写 `status: stub`。它只有 `id`、`name_en`、`name_zh`、`aliases`、`type` 和 `sectors`。页面显示"待补充"。
+- 占位的 Entity 写 `status: stub`。它入选了，但是还没有写完。它只有 `id`、`name_en`、`name_zh`、`aliases`、`type` 和 `sectors`。页面显示"待补充"。
+- 没有入选的公司写 `status: mention`，字段和 `stub` 相同。它只有名称：没有页面，没有链接，也不出现在搜索里。文字里仍然写 `[[id]]`，页面显示普通文字。
 - `unit`：`percent`，`year`，`text`，`count`，或者三个字母的货币。`count` 和货币后面可以加 `_thousand`、`_million` 或 `_billion`。货币的中文名称写在 `tools/lib/data.mjs` 的 `CURRENCIES` 里，页面用它解释缩写。
 
 图表从 Fact 自动生成：
@@ -87,6 +88,7 @@ relations:
 | `type` | 出发 → `target` | 可以有的字段 |
 |---|---|---|
 | `owns` | 所有者 → 被拥有的公司 | `share_pct`（股权），`voting_pct`（投票权），`controlling`（必须写） |
+| `owned_by` | 被拥有的公司 → 所有者。只在所有者没有自己的文件时用（`status: mention`） | 和 `owns` 相同 |
 | `brand_of` | 品牌 → 公司或集团 | |
 | `invests_in` | 基金 → 公司 | `share_pct`，`voting_pct` |
 | `supplies` | 供应商 → 客户 | |
@@ -97,7 +99,8 @@ relations:
 | `franchises` | 品牌方 → 加盟商 | |
 
 - 比例没有公开时，不写 `share_pct`。页面显示"未公开"。
-- 前三种是所有权的关系。`tier` 是 `estimate` 时，需要两个不同发布者的来源。
+- 同一个所有权的关系只写在一个文件里。
+- 前四种是所有权的关系。`tier` 是 `estimate` 时，需要两个不同发布者的来源。
 - 竞争关系不手写。脚本从"同一个 Sector 的同一个环节"自动得出它。
 
 ## 5. 文字里的标记

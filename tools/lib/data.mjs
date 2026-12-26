@@ -17,6 +17,7 @@ export const OFFICIAL_SOURCE_TYPES = ["annual_report", "regulatory_filing", "com
 /* 关系的方向：出发的 Entity → target。out 和 in 是两边的页面上显示的名称 */
 export const RELATIONS = {
   owns: { group: "ownership", out: "拥有", in: "所有者" },
+  owned_by: { group: "ownership", out: "所有者", in: "拥有" },
   brand_of: { group: "ownership", out: "属于", in: "旗下品牌" },
   invests_in: { group: "ownership", out: "投资了", in: "投资方" },
   supplies: { group: "chain", out: "供应给", in: "供应商" },
@@ -85,7 +86,7 @@ export function ownershipEdges(db) {
   const out = [];
   for (const e of db.entities.values()) for (const r of e.relations ?? []) {
     if (r?.type === "owns" || r?.type === "invests_in") out.push({ owner: e.id, owned: r.target, rel: r });
-    if (r?.type === "brand_of") out.push({ owner: r.target, owned: e.id, rel: r });
+    if (r?.type === "brand_of" || r?.type === "owned_by") out.push({ owner: r.target, owned: e.id, rel: r });
   }
   return out;
 }

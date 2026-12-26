@@ -1,0 +1,6 @@
+id: citizen-watch
+status: stub
+name_en: "Citizen Watch"
+name_zh: 西铁城
+type: group
+sectors: [watches]

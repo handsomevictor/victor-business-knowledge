@@ -40,12 +40,17 @@ finds("文字里直接写数字", /直接写了数字/, (d, g) => { g.descriptio
 finds("文字里的公司没有链接", /没有写成链接/, (d, g) => { g.description.text += "它和 Example Maker 合作。"; });
 finds("文字引用的 Fact 不存在", /引用的 Fact/, (d, g) => { g.description.text += "{{nope}}"; });
 finds("手写竞争关系", /自动得出/, (d, g) => { g.relations.push({ type: "competes_with", target: "example-maker" }); });
-finds("占位 Entity 有多余的字段", /占位的 Entity 不能有/, (d) => { d.entities.get("example-maker").facts = []; });
+finds("占位 Entity 有多余的字段", /stub 的 Entity 不能有/, (d) => { d.entities.get("example-maker").facts = []; });
+finds("没有入选的 Entity 有多余的字段", /mention 的 Entity 不能有/, (d) => { Object.assign(d.entities.get("example-maker"), { status: "mention", facts: [] }); });
+finds("入选清单里有 mention", /是 mention/, (d) => { d.entities.get("example-maker").status = "mention"; });
+finds("同一个所有权写了两次", /写了两次/, (d, g, b) => { b.relations.push({ ...g.relations[0], type: "owned_by", target: "example-group" }); });
+finds("owned_by 没有写是否控股", /必须写 controlling/, (d, g, b) => { const r = { ...g.relations[0], type: "owned_by", target: "example-group" }; delete r.controlling; g.relations.shift(); b.relations.push(r); });
 finds("不认识的字段", /不认识的字段/, (d, g) => { g.facts[0].valeu = 1; });
 finds("没有所有者", /没有所有者/, (d, g, b) => { g.relations = []; b.listed.is_listed = false; });
 finds("没有中文名称的货币", /货币没有中文名称/, (d, g) => { g.facts[0].unit = "XYZ_million"; });
 finds("重复的 Fact", /重复/, (d, g) => { g.facts.push({ ...g.facts[0], id: "again" }); });
 
+test("owned_by 和 owns 是同一个关系的两种写法", () => assert.deepEqual(run((d, g, b) => { b.relations.push({ ...g.relations.shift(), type: "owned_by", target: "example-group" }); }), []));
 test("两个估计来源可以用于所有权", () => assert.deepEqual(run((d, g) => Object.assign(g.relations[0], { tier: "estimate", author: "x", note: "x", source_ids: ["example-news-a", "example-news-b"] })), []));
 test("内容或来源改动以后，检查记录失效", () => {
   const db = load(), h = fingerprint(db, "entity", "example-group"); db.reviews["entity/example-group"] = { hash: h };
