@@ -1,0 +1,7 @@
+id: zefix-richemont-international
+title: "Zefix: Richemont International SA (CHE-107.769.243)"
+publisher: "Zefix – Swiss Central Business Name Index"
+url: https://www.zefix.ch/ZefixREST/api/v1/firm/90506.json
+published_on: 2026-07-01
+type: regulatory_filing
+note: "瑞士商业登记的数据，JSON 格式。里面有它的分支机构和它合并过的公司。日期是最近一次登记变更的公告日期。"

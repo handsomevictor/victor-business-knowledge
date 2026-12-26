@@ -26,7 +26,7 @@
 | 字段 | 说明 |
 |---|---|
 | `source_ids` | 来源的列表 |
-| `period` | 数据对应的时间：`FY2025`，`2025`，`2025-H1`，`2025-Q3`，`2025-11` 或 `2025-12-25`。`founded` 不需要它 |
+| `period` | 数据对应的时间：`FY2025`，`2025`，`2025-H1`，`2025-Q3`，`2025-11` 或 `2025-12-25`。`FY` 按财年结束的那一年写：在 2026 年 3 月结束的财年是 `FY2026`。`founded` 不需要它 |
 | `verified_on` | 打开来源并且确认的日期 |
 | `tier` | 可信度级别 |
 | `note` | 说明。`estimate`、`disputed` 和 `undisclosed` 必须有 |
@@ -68,8 +68,11 @@ relations:
 
 - 这个例子里的值是占位符，不是真实的数据。
 - 公司、集团、品牌和基金必须有 `hq`、`founded`、`listed`、四段文字、至少一个规模的指标，以及所有者。没有可靠的数据时，写 `undisclosed`。
+- 口径不同的历史数据加一个字段 `basis`，用几个字说明差别，例如 `basis: 包括已经卖出的子公司`。走势图用浅色显示它。
+- 市场份额写明是哪个市场：`segment: { dimension: 市场, name: 全球瑞士手表零售额 }`。
+- 从官方来源推算的事实标为 `official`，并且 `note` 写明"推算"和推算的依据。政府的商业登记用来源类型 `regulatory_filing`。
 - 占位的 Entity 写 `status: stub`。它只有 `id`、`name_en`、`name_zh`、`aliases`、`type` 和 `sectors`。页面显示"待补充"。
-- `unit`：`percent`，`year`，`text`，`count`，或者三个字母的货币。`count` 和货币后面可以加 `_thousand`、`_million` 或 `_billion`。
+- `unit`：`percent`，`year`，`text`，`count`，或者三个字母的货币。`count` 和货币后面可以加 `_thousand`、`_million` 或 `_billion`。货币的中文名称写在 `tools/lib/data.mjs` 的 `CURRENCIES` 里，页面用它解释缩写。
 
 图表从 Fact 自动生成：
 

@@ -98,6 +98,8 @@ export const TOKEN = /\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]|\{\{(?:([a-z0-9-]+)\/)
 
 /* ---------- 显示数值 ---------- */
 const MULT = { thousand: 1e3, million: 1e6, billion: 1e9 };
+/* 可以使用的货币。页面第一次用到它们时，用这里的文字解释 */
+export const CURRENCIES = { CHF: "瑞士法郎（Swiss Franc）", EUR: "欧元（Euro）", USD: "美元（US Dollar）", GBP: "英镑（Pound Sterling）", JPY: "日元（Japanese Yen）", HKD: "港元（Hong Kong Dollar）", CNY: "人民币（Chinese Yuan）", SGD: "新加坡元（Singapore Dollar）", INR: "印度卢比（Indian Rupee）", DKK: "丹麦克朗（Danish Krone）", SEK: "瑞典克朗（Swedish Krona）", CAD: "加拿大元（Canadian Dollar）", AUD: "澳大利亚元（Australian Dollar）" };
 export const UNIT = /^(percent|year|text|count(?:_(?:thousand|million|billion))?|[A-Z]{3}(?:_(?:thousand|million|billion))?)$/;
 const num = (x, d = 2) => x.toLocaleString("en-US", { maximumFractionDigits: d });
 export function formatValue(value, unit) {
@@ -109,6 +111,22 @@ export function formatValue(value, unit) {
   if (abs >= 1e8) return `${num(full / 1e8)} 亿${tail}`;
   if (abs >= 1e4) return `${num(full / 1e4)} 万${tail}`;
   return `${num(full)}${tail}`;
+}
+/* 换算以后的完整数值，例如 3 EUR_million → 3000000 */
+export const fullValue = (f) => f.value * (MULT[f.unit.split("_")[1]] ?? 1);
+/* 排序用的数字：一段时间结束的日期。财年结束的月份每个公司不同，这里用年中代表它 */
+export function periodKey(p) {
+  const s = String(p), y = +/\d{4}/.exec(s)?.[0] * 10000, m = /^\d{4}-(\d{2})(?:-(\d{2}))?$/.exec(s), part = /^\d{4}-([HQ])(\d)$/.exec(s);
+  if (s.startsWith("FY")) return y + 630;
+  if (m) return y + +m[1] * 100 + +(m[2] ?? 31);
+  if (part) return y + +part[2] * (part[1] === "H" ? 6 : 3) * 100 + 31;
+  return y + 1231;
+}
+/* 排序用的名次：先按单位分组，再按完整的数值。不同的单位不能比较大小。没有数值的排在最前面 */
+export function valueRanks(facts) {
+  const base = (f) => f.unit.split("_")[0], has = (f) => typeof f.value === "number", cmp = (a, b) => (base(a) === base(b) ? fullValue(a) - fullValue(b) : base(a) < base(b) ? -1 : 1), out = new Map(facts.filter((f) => !has(f)).map((f) => [f, 0]));
+  let n = 0, last; for (const f of facts.filter(has).sort(cmp)) { if (!last || cmp(last, f)) n++; out.set(f, n); last = f; }
+  return out;
 }
 export function rawValue(value, unit) {
   if (value === null || value === undefined) return "未公开";

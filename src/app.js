@@ -31,7 +31,14 @@
       });
     });
     const f = w.querySelector(".filter");
-    if (f) f.addEventListener("input", () => { const q = f.value.trim().toLowerCase(); Array.from(tb.rows).forEach((r) => { r.hidden = !r.textContent.toLowerCase().includes(q); }); });
+    const note = (text) => { const p = document.createElement("p"); p.className = "table-note"; p.textContent = text; p.hidden = true; return p; };
+    if (f) {
+      const none = note("没有找到。可以换一个写法。"); none.setAttribute("role", "status"); w.append(none);
+      f.addEventListener("input", () => { const q = f.value.trim().toLowerCase(); Array.from(tb.rows).forEach((r) => { r.hidden = !r.textContent.toLowerCase().includes(q); }); none.hidden = Array.from(tb.rows).some((r) => !r.hidden); });
+    }
+    /* 表比屏幕宽时，告诉读者可以左右滑动 */
+    const wrap = w.querySelector(".table-wrap"), wide = note("左右滑动可以看到全部的列。"); wrap.before(wide);
+    new ResizeObserver(() => { wide.hidden = wrap.scrollWidth <= wrap.clientWidth + 1; }).observe(wrap);
   });
 
   /* 图表的提示框：鼠标移到标记上，或者用键盘选中标记时显示 */
@@ -55,11 +62,18 @@
   /* 关系图：宽的屏幕上两边都有，窄的屏幕上全部在右边 */
   const NS = "http://www.w3.org/2000/svg", el = (n, at, text) => { const e = document.createElementNS(NS, n); for (const k in at) e.setAttribute(k, at[k]); if (text) e.textContent = text; return e; };
   const KIND = { own: "所有权", chain: "上游和下游", peer: "同一个环节" };
+  /* 中间的名称太长时分成几行。先量出文字的宽度 */
+  const pen = document.createElement("canvas").getContext("2d");
+  function wrapName(name, max, most) {
+    pen.font = `650 15px ${getComputedStyle(document.body).fontFamily}`; const wide = (t) => pen.measureText(t).width * 1.04, lines = []; max = Math.min(most, Math.max(max, ...name.split(" ").map(wide)));
+    for (const word of name.split(" ")) { const last = lines.at(-1); if (last && wide(`${last} ${word}`) <= max) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); }
+    return { lines, w: Math.min(max, Math.max(...lines.map(wide))), over: lines.map((t) => wide(t) > max) };
+  }
   function ego(fig) {
     const { self, groups } = JSON.parse(fig.dataset.ego), body = fig.querySelector(".ego-body"), W = Math.max(320, body.clientWidth), narrow = W < 720, step = 25, off = fig.off ?? (fig.off = new Set());
     const live = groups.filter((g) => !off.has(g.kind)), sides = narrow ? [[], live] : [live.filter((g) => g.side === "in"), live.filter((g) => g.side === "out")];
     const size = (l) => l.reduce((a, g) => a + (g.nodes.length + 1) * step + 12, 0), H = Math.max(size(sides[0]), size(sides[1]), 120) + 20;
-    const boxW = Math.min(narrow ? 110 : 210, self.length * 9 + 34), one = !narrow && !sides[0].length, cx = narrow ? boxW / 2 + 2 : one ? W * 0.28 : W / 2, cy = H / 2, svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${self} 的关系图` });
+    const name = wrapName(self, narrow ? 92 : Math.min(240, W * 0.24), narrow ? 140 : 240), boxW = name.w + 24, boxH = 21 + name.lines.length * 19, one = !narrow && !sides[0].length, cx = narrow ? boxW / 2 + 2 : one ? W * 0.28 : W / 2, cy = H / 2, svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": `${self} 的关系图` });
     sides.forEach((list, right) => {
       let y = (H - size(list)) / 2 + step; const x = narrow ? boxW + 62 : one ? W * 0.52 : right ? W * 0.72 : W * 0.28, dir = right ? 1 : -1, anchor = right ? "start" : "end";
       for (const g of list) {
@@ -71,13 +85,19 @@
         y += 12;
       }
     });
-    const me = el("text", { x: cx, y: cy + 5, class: "me-t", "text-anchor": "middle" }, self);
-    if (me.textContent.length * 9 > boxW) { me.setAttribute("textLength", boxW - 14); me.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
-    svg.append(el("rect", { class: "me", x: cx - boxW / 2, y: cy - 20, width: boxW, height: 40, rx: 9 }), me);
+    svg.append(el("rect", { class: "me", x: cx - boxW / 2, y: cy - boxH / 2, width: boxW, height: boxH, rx: 9 }));
+    name.lines.forEach((t, i) => svg.append(el("text", { x: cx, y: cy + 5 + (i - (name.lines.length - 1) / 2) * 19, class: "me-t", "text-anchor": "middle", ...(name.over[i] ? { textLength: name.w, lengthAdjust: "spacingAndGlyphs" } : {}) }, t)));
     const row = document.createElement("div"); row.className = "tab-row"; const kinds = [...new Set(groups.map((g) => g.kind))];
-    if (kinds.length > 1) kinds.forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = KIND[k]; b.setAttribute("aria-pressed", !off.has(k)); b.addEventListener("click", () => { if (off.has(k)) off.delete(k); else off.add(k); ego(fig); }); row.append(b); });
-    const lg = document.createElement("p"); lg.className = "legend"; kinds.forEach((k) => { const s = document.createElement("span"); s.className = `key ${k}`; lg.append(s, KIND[k]); });
+    if (kinds.length > 1) kinds.forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = KIND[k]; b.setAttribute("aria-pressed", !off.has(k)); b.addEventListener("click", () => { if (off.has(k)) off.delete(k); else off.add(k); ego(fig); fig.querySelectorAll(".tab-row button")[kinds.indexOf(k)].focus(); }); row.append(b); });
+    const lg = document.createElement("p"); lg.className = "legend"; kinds.forEach((k) => { const s = document.createElement("span"); s.className = `key ${k}`; const li = document.createElement("span"); li.className = "li"; li.append(s, KIND[k]); lg.append(li); });
     body.replaceChildren(row, lg, svg); fig.w = W;
+    // 名称超出图的宽度时，分成两行
+    svg.querySelectorAll("a text").forEach((t) => {
+      const x = +t.getAttribute("x"), room = (t.getAttribute("text-anchor") === "end" ? x : W - x) - 4, words = t.textContent.split(" ");
+      if (t.getComputedTextLength() <= room) return;
+      if (words.length < 2) { t.setAttribute("textLength", room); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); return; }
+      const last = words.pop(); t.replaceChildren(el("tspan", { x, dy: -6 }, words.join(" ")), el("tspan", { x, dy: 14 }, last));
+    });
   }
   $("[data-ego]").forEach((f) => { ego(f); new ResizeObserver(() => { if (Math.abs(f.querySelector(".ego-body").clientWidth - f.w) > 20) ego(f); }).observe(f); });
 

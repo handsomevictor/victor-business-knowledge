@@ -26,6 +26,17 @@ const inspect = () => {
   if (!t.includes("内容只用于学习，不是投资建议。数据可能已经过时。")) r.push("缺少页尾的说明");
   if (/undefined|NaN|\[object|\{\{|\]\]|[\uE000\uE001]/.test(t)) r.push("页面里有没处理好的文字");
   document.querySelectorAll("main section").forEach((s) => { if (s.querySelector("table, .chain, figure, svg") && !s.querySelector(".how, figcaption")) r.push(`图或表没有说明：${s.querySelector("h2")?.textContent}`); });
+  /* 每个数字都可以点击。货币和财年的缩写在第一次出现以前已经解释 */
+  const walk = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT); let known = "";
+  for (let n; (n = walk.nextNode());) {
+    const e = n.parentElement, s = n.data; if (e.closest(".abbr")) { known += s; continue; }
+    if (/\d\s*%|\d (亿|万)|\d{4} 年/.test(s) && !e.closest("[data-cite], #sources, .how, figcaption, .legend, .grid")) r.push(`数字不能点击：${s.trim().slice(0, 30)}`);
+    for (const c of s.match(/\b(CHF|EUR|USD|GBP|JPY|HKD|CNY|SGD|INR|DKK|SEK|CAD|AUD|FY(?=\d))/g) ?? []) if (!known.includes(`${c} 是`)) r.push(`缩写没有先解释：${c}`);
+  }
+  /* 看得见的链接和按钮都有名称。SVG 里的链接没有 innerText */
+  document.querySelectorAll("a[href], button").forEach((a) => { if (a.checkVisibility() && !a.getAttribute("aria-label") && !(a.innerText ?? a.textContent).trim()) r.push(`链接或按钮没有名称：${a.outerHTML.slice(0, 80)}`); });
+  document.querySelectorAll("svg text[textLength]").forEach((t) => r.push(`关系图的名称被压扁：${t.textContent}`));
+  document.querySelectorAll("section").forEach((s) => { if (s.textContent.includes("点击表头可以排序") && !s.querySelector("th button")) r.push("说明写可以排序，但是表头没有按钮"); });
   /* 单列：正文里的块不能并排 */
   const kids = [...document.querySelectorAll("main section, main .content > *")].filter((e) => e.getBoundingClientRect().height > 0);
   for (const e of kids) { const n = e.nextElementSibling; if (n && n.getBoundingClientRect().height > 0 && n.getBoundingClientRect().top < e.getBoundingClientRect().bottom - 2) r.push(`两个块并排：${e.textContent.trim().slice(0, 20)}`); }
@@ -54,7 +65,10 @@ async function check(p) {
       await pg.click("#cite-close");
     }
     const th = await pg.$("th button");
-    if (th) { await th.click(); if (!(await pg.$('th[aria-sort="ascending"]'))) fail(id, "点击表头没有排序"); }
+    /* 数值和时间的排序：data-v 从小到大 */
+    const wrong = await pg.evaluate(() => { const out = []; document.querySelectorAll(".data-table").forEach((t) => [...t.querySelectorAll("th")].forEach((h, i) => { const b = h.querySelector("button"), v = () => [...t.querySelectorAll("tbody tr")].map((x) => x.cells[i].dataset.v); if (!b || v().some((x) => x === undefined || isNaN(x))) return; b.click(); const x = v().map(Number); if (x.some((y, k) => k && y < x[k - 1])) out.push(h.textContent); })); return out; });
+    if (wrong.length) fail(id, `排序不对：${wrong}`);
+    if (th) { await pg.evaluate(() => document.querySelectorAll("th").forEach((h) => h.removeAttribute("aria-sort"))); await th.click(); if (!(await pg.$('th[aria-sort="ascending"]'))) fail(id, "点击表头没有排序"); }
     if (p === "index.html") {
       const [first] = await pg.evaluate(() => window.SEARCH_INDEX);
       for (const q of [first[0], first[1]].filter(Boolean)) { await pg.fill("#q", q); if (!(await pg.$$eval("#hits a", (a) => a.map((x) => x.getAttribute("href")))).includes(first[4])) fail(id, `搜索“${q}”没有结果`); }

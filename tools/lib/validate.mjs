@@ -1,5 +1,5 @@
 // 检查全部数据。返回一个错误清单。清单不是空的时候，build 失败。
-import { ENTITY_TYPES, TIERS, SOURCE_TYPES, OFFICIAL_SOURCE_TYPES, RELATIONS, TEXT_FIELDS, TOKEN, UNIT, ownershipEdges } from "./data.mjs";
+import { ENTITY_TYPES, TIERS, SOURCE_TYPES, OFFICIAL_SOURCE_TYPES, RELATIONS, TEXT_FIELDS, TOKEN, UNIT, CURRENCIES, ownershipEdges } from "./data.mjs";
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PERIOD = /^(?:FY)?\d{4}(?:-(?:H[12]|Q[1-4]|(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?))?$/;
@@ -10,7 +10,7 @@ const KEYS = {
   entity: ["id", "status", "name_en", "name_zh", "aliases", "type", "sectors", "value_chain_stages", "hq", "founded", "listed", ...Object.keys(TEXT_FIELDS), "facts", "relations"],
   sector: ["id", "status", "order", "name_zh", "name_en", "summary", "scale_metric", "stages", "listing", "facts"],
   source: ["id", "title", "publisher", "url", "published_on", "type", "note"],
-  fact: ["id", "metric", "segment", "value", "unit", "period", ...EVIDENCE],
+  fact: ["id", "metric", "segment", "value", "unit", "period", "basis", ...EVIDENCE],
   relation: ["type", "target", "share_pct", "voting_pct", "controlling", "period", ...EVIDENCE],
 };
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
@@ -85,10 +85,12 @@ export function validate(db, { today = new Date().toISOString().slice(0, 10) } =
       if (f.id !== undefined) { if (!ID.test(f.id)) fail(`${what} 的 id 格式不对`); if (ids.has(f.id)) fail(`${what} 的 id 重复`); ids.add(f.id); }
       if (!PERIOD.test(String(f.period ?? ""))) fail(`${what} 的 period 不对：${f.period}`);
       if (!UNIT.test(f.unit ?? "")) fail(`${what} 的 unit 不对：${f.unit}`);
+      else if (/^[A-Z]/.test(f.unit) && !CURRENCIES[f.unit.slice(0, 3)]) fail(`${what} 的货币没有中文名称：${f.unit}。先把它加到 tools/lib/data.mjs 的 CURRENCIES`);
       if (f.tier === "undisclosed") { if (f.value !== null && f.value !== undefined) fail(`${what} 是 undisclosed，但是有 value`); }
       else if (f.unit === "text") prose(f.value, self, what);
       else if (typeof f.value !== "number" || !Number.isFinite(f.value)) fail(`${what} 的 value 不是数字：${f.value}`);
       if (f.segment !== undefined && (!filled(f.segment?.dimension) || !filled(f.segment?.name))) fail(`${what} 的 segment 必须有 dimension 和 name`);
+      if (f.basis !== undefined && !filled(f.basis)) fail(`${what} 的 basis 必须是文字`);
       const k = [f.metric, f.period, f.unit, f.segment?.dimension, f.segment?.name].join("|"); if (f.unit !== "text" && seen.has(k)) fail(`${what} 重复：同一个指标、时间和分类只能有一个`); seen.add(k);
     });
   }

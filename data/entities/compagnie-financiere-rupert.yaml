@@ -1,0 +1,34 @@
+id: compagnie-financiere-rupert
+name_en: Compagnie Financière Rupert
+aliases: [Compagnie Financiere Rupert, Compagnie Financière Ehrbar]
+type: company
+sectors: [watches, luxury]
+hq: { country: CH, city: Bellevue, period: 2026-04-02, source_ids: [zefix-compagnie-financiere-rupert, richemont-annual-report-fy2026], verified_on: 2026-12-26, tier: official, note: "地址是 chemin des Mastellettes 2, 1293 Bellevue。" }
+founded: { verified_on: 2026-12-26, tier: undisclosed, note: "查过 Richemont 的年报（2008 年和 2017 到 2026 年）、Richemont 在 1988 年的招股书（公司公开卖股份时发布的文件）和瑞士的商业登记（Zefix）。都没有写这个公司成立的年份。日内瓦的商业登记网站打不开。这份招股书显示，它在 1988 年 9 月已经存在，当时的名称是 Compagnie Financière Ehrbar。" }
+listed: { verified_on: 2026-12-26, tier: undisclosed, note: "查过 Richemont 的年报（2008 年和 2017 到 2026 年）、Richemont 在 1988 年的招股书（公司公开卖股份时发布的文件）和瑞士的商业登记（Zefix）。都没有写这个公司现在有没有上市。这份招股书写到，它在 1988 年是一个 privately held（私人持有）的合伙企业。" }
+
+description:
+  text: "这是一个瑞士的公司，它控制 [[richemont]]。它的形式是股份有限合伙：公司有股东，也有负责管理的合伙人。负责管理的合伙人是 [[johann-rupert]]，他也是 [[richemont]] 的董事长。"
+  period: 2026-03-31
+  source_ids: [richemont-annual-report-fy2026]
+  verified_on: 2026-12-25
+  tier: official
+
+business:
+  text: "它买入、持有和管理别的公司的股份，也给有关联的公司提供资金。它持有 [[richemont]] 的股份。"
+  period: 2026-04-02
+  source_ids: [zefix-compagnie-financiere-rupert, richemont-annual-report-fy2026]
+  verified_on: 2026-12-26
+  tier: official
+
+revenue_structure: { verified_on: 2026-12-26, tier: undisclosed, note: "查过 Richemont 的年报（2008 年和 2017 到 2026 年）、Richemont 在 1988 年的招股书（公司公开卖股份时发布的文件）和瑞士的商业登记（Zefix）。都没有写这个公司的收入。" }
+profit_source: { verified_on: 2026-12-26, tier: undisclosed, note: "查过 Richemont 的年报（2008 年和 2017 到 2026 年）、Richemont 在 1988 年的招股书（公司公开卖股份时发布的文件）和瑞士的商业登记（Zefix）。都没有写这个公司的利润。" }
+
+facts:
+  - { id: revenue, metric: revenue, unit: CHF_million, period: 2026, verified_on: 2026-12-26, tier: undisclosed, note: "查过 Richemont 的年报（2008 年和 2017 到 2026 年）、Richemont 在 1988 年的招股书（公司公开卖股份时发布的文件）和瑞士的商业登记（Zefix）。都没有写这个公司的收入。" }
+  - { id: ownership-now, metric: ownership, unit: text, period: 2026, verified_on: 2026-12-26, tier: undisclosed, note: "查过 Richemont 的年报（2008 年和 2017 到 2026 年）、Richemont 在 1988 年的招股书（公司公开卖股份时发布的文件）、瑞士的商业登记（Zefix）和瑞士交易所（SIX）的重要股东公告。最近一次说明这个公司的所有者的公告是 2003 年的。2017 年的公告没有写它的所有者。现在每个股东持有多少股份，没有公开。" }
+  - { id: ownership-2003, metric: ownership, value: "Rupert 家族通过自己的投资公司使用了股东协议里的权利，要买下其他股东持有的全部股份。", unit: text, period: 2003-09-30, source_ids: [six-disclosure-richemont-2003], verified_on: 2026-12-26, tier: official, note: "公告写到，其他股东以后不再有它的股份。当时的全部股东是六个公司和一个为以前的员工成立的基金会。这些公司属于 Rupert、Hertzog、Hoogenhout 三个家族的成员、和他们关系近的人，或者有关的信托。公告没有写交易完成的日期。" }
+  - { id: ownership-1988, metric: ownership, value: "南非公司 Rembrandt Group 的创始人和控股股东控制它。Rupert 家族的成员是其中的一部分。", unit: text, period: 1988-09-21, source_ids: [richemont-prospectus-1988, zefix-compagnie-financiere-rupert], verified_on: 2026-12-26, tier: official, note: "这是 1988 年的情况。当时它的名称是 Compagnie Financière Ehrbar。Richemont 的招股书第 1 页。" }
+
+relations:
+  - { type: owns, target: richemont, share_pct: 10.18, voting_pct: 50.60, controlling: true, period: 2026-03-31, source_ids: [richemont-annual-report-fy2026], verified_on: 2026-12-26, tier: official, note: "它持有 6,418,850 股 A 类股票和全部 537,582,089 股 B 类股票。面值是公司章程里写的每股的金额。B 类股票的面值是 A 类股票的十分之一，但是每股有同样的一票，所以投票权的比例比股权的比例高。2026 年年报第 53、54 和 134 页。第 135 页写到，董事会认为它是集团的控制方。" }

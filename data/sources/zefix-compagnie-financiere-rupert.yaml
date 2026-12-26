@@ -1,0 +1,7 @@
+id: zefix-compagnie-financiere-rupert
+title: "Zefix: Compagnie Financière Rupert (CHE-101.498.608)"
+publisher: "Zefix – Swiss Central Business Name Index"
+url: https://www.zefix.ch/ZefixREST/api/v1/firm/342817.json
+published_on: 2026-04-02
+type: regulatory_filing
+note: "瑞士商业登记的数据，JSON 格式。日期是最近一次登记变更的公告日期。"

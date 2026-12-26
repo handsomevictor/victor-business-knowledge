@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { ROOT, loadDb, fingerprint, isReviewed, formatValue } from "../tools/lib/data.mjs";
+import { ROOT, loadDb, fingerprint, isReviewed, formatValue, periodKey, valueRanks } from "../tools/lib/data.mjs";
 import { validate } from "../tools/lib/validate.mjs";
 
 const load = () => loadDb({ dataDir: path.join(ROOT, "tests/fixture/data"), contentDir: path.join(ROOT, "tests/fixture/content") });
@@ -43,6 +43,7 @@ finds("手写竞争关系", /自动得出/, (d, g) => { g.relations.push({ type:
 finds("占位 Entity 有多余的字段", /占位的 Entity 不能有/, (d) => { d.entities.get("example-maker").facts = []; });
 finds("不认识的字段", /不认识的字段/, (d, g) => { g.facts[0].valeu = 1; });
 finds("没有所有者", /没有所有者/, (d, g, b) => { g.relations = []; b.listed.is_listed = false; });
+finds("没有中文名称的货币", /货币没有中文名称/, (d, g) => { g.facts[0].unit = "XYZ_million"; });
 finds("重复的 Fact", /重复/, (d, g) => { g.facts.push({ ...g.facts[0], id: "again" }); });
 
 test("两个估计来源可以用于所有权", () => assert.deepEqual(run((d, g) => Object.assign(g.relations[0], { tier: "estimate", author: "x", note: "x", source_ids: ["example-news-a", "example-news-b"] })), []));
@@ -51,6 +52,14 @@ test("内容或来源改动以后，检查记录失效", () => {
   assert.equal(isReviewed(db, "entity", "example-group"), true);
   const s = db.sources.get("example-report"); s._raw += " ";
   assert.equal(isReviewed(db, "entity", "example-group"), false);
+});
+test("时间的排序", () => {
+  const order = ["FY2017", "2017", "2025-Q1", "FY2025", "2025-H2", "FY2026", "2026-07-01", "2026-09-30", "2026-09", "2026-Q4"];
+  assert.deepEqual([...order].reverse().sort((a, b) => periodKey(a) - periodKey(b)), order);
+});
+test("数值的排序：先按单位分组，再按完整的数值", () => {
+  const f = (value, unit) => ({ value, unit }), list = [f(39601, "count"), f(22420, "EUR_million"), f(3, "EUR_billion"), f(null, "EUR_million"), f(2.4, "count_thousand"), f(17.6, "percent"), f(3000, "EUR_million")], r = valueRanks(list);
+  assert.deepEqual(list.map((x) => r.get(x)), [4, 2, 1, 0, 3, 5, 1]);
 });
 test("数值的显示", () => {
   assert.equal(formatValue(1500, "CHF_million"), "15 亿 CHF"); assert.equal(formatValue(90, "CHF_million"), "9,000 万 CHF");

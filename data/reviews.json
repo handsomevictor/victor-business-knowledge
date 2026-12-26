@@ -1,1 +1,10 @@
-{}
+{
+  "entity/compagnie-financiere-rupert": {
+    "hash": "11604adbc6638eee",
+    "date": "2026-12-26"
+  },
+  "entity/richemont": {
+    "hash": "c30932aefc42cc35",
+    "date": "2026-12-26"
+  }
+}
